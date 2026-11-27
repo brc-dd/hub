@@ -27,6 +27,7 @@ _hub_commands=(
   'fork:Fork the project on GitHub and add the fork as a remote'
   'gist:List, view, create and edit gists (gh gist)'
   "help:Show git's help and hub's commands"
+  'init:Create a repository with your GitHub repository as its origin'
   'issue:List, view, create and edit issues (gh issue)'
   "merge:Merge a pull request locally, with the message GitHub's merge button uses"
   'pr:List, view and check out pull requests (gh pr)'
@@ -34,13 +35,15 @@ _hub_commands=(
   'push:Push to several remotes at once'
   'release:List, view, create, edit, upload and download releases (gh release)'
   'remote:Add or change a remote by its GitHub OWNER[/REPO] name'
+  'submodule:Add a GitHub repository as a submodule by its [OWNER/]REPO name'
   'sync:Fetch and fast-forward or delete local branches to match the remotes'
   'version:Show the versions of hub, git and gh'
 )
 # The commands git has too: _git offers them, and completes them with its own _git-CMD, which
 # _git defines on its first run only when no _git-CMD exists yet.
 typeset -ga _hub_git_commands
-_hub_git_commands=(am apply checkout cherry-pick clone fetch help merge push remote version)
+_hub_git_commands=(am apply checkout cherry-pick clone fetch help init merge push remote submodule
+  version)
 
 # _hub_options CMD : sets reply to the options of hub's own command CMD, as OPTION:DESCRIPTION.
 _hub_options() {

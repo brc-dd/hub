@@ -12,7 +12,8 @@
 # bash_completion.d directory. It runs in the user's shell, which may be bash 3.2.
 
 __hub_commands='alias am api apply browse checkout cherry-pick ci-status clone compare create
-  delete fetch fork gist help issue merge pr pull-request push release remote sync version'
+  delete fetch fork gist help init issue merge pr pull-request push release remote submodule sync
+  version'
 
 # __hub_options CMD : the options of hub's own command CMD, as __gitcomp takes them.
 __hub_options() {

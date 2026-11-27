@@ -68,6 +68,8 @@ complete -c hub -n __hub_needs_command -a fork \
     -d 'Fork the project on GitHub and add the fork as a remote'
 complete -c hub -n __hub_needs_command -a gist -d 'List, view, create and edit gists (gh gist)'
 complete -c hub -n __hub_needs_command -a help -d "Show git's help and hub's commands"
+complete -c hub -n __hub_needs_command -a init \
+    -d 'Create a repository with your GitHub repository as its origin'
 complete -c hub -n __hub_needs_command -a issue -d 'List, view, create and edit issues (gh issue)'
 complete -c hub -n __hub_needs_command -a merge \
     -d "Merge a pull request locally, with the message GitHub's merge button uses"
@@ -79,6 +81,8 @@ complete -c hub -n __hub_needs_command -a release \
     -d 'List, view, create, edit, upload and download releases (gh release)'
 complete -c hub -n __hub_needs_command -a remote \
     -d 'Add or change a remote by its GitHub OWNER[/REPO] name'
+complete -c hub -n __hub_needs_command -a submodule \
+    -d 'Add a GitHub repository as a submodule by its [OWNER/]REPO name'
 complete -c hub -n __hub_needs_command -a sync \
     -d 'Fetch and fast-forward or delete local branches to match the remotes'
 complete -c hub -n __hub_needs_command -a version -d 'Show the versions of hub, git and gh'
