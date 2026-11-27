@@ -320,8 +320,12 @@ hub::project() {
     hub::parse_project "$GH_REPO" && return 0
     hub::die 'GH_REPO must be OWNER/REPO, HOST/OWNER/REPO or a repository URL'
   fi
-  found=$(_hub_core_find_remote) \
-    || hub::die 'no GitHub remote found (looked for upstream, github, origin)'
+  if ! found=$(_hub_core_find_remote); then
+    # Outside a repository there are no remotes to look at.
+    hub::git_query rev-parse --git-dir >/dev/null \
+      || hub::die 'not in a git repository (set GH_REPO to name the project)'
+    hub::die 'no GitHub remote found (looked for upstream, github, origin)'
+  fi
   printf '%s\n' "${found#* }"
 }
 

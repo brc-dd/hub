@@ -39,6 +39,9 @@ All notable changes to hub are documented here. The format follows
 - `fork` prints `new remote: NAME` for the remote it adds. When the remote
   already points at the fork, it prints `existing remote: NAME` and succeeds
   instead of refusing the name.
+- Outside a repository, `browse`, `ci-status` and `compare` with a range say
+  that you are not in a git repository, instead of that no GitHub remote was
+  found.
 - The manuals have the layout of man pages: NAME, SYNOPSIS, DESCRIPTION,
   OPTIONS, EXAMPLES and SEE ALSO. A usage error prints `usage:` and the
   synopsis.

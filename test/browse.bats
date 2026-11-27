@@ -392,7 +392,7 @@ pushed_to_other() {
   cd "$HUB_TEST_TMP"
   run hub browse -- issues
   assert_status 1
-  assert_output_equals 'hub browse: no GitHub remote found (looked for upstream, github, origin)'
+  assert_output_equals 'hub browse: not in a git repository (set GH_REPO to name the project)'
   GH_REPO=a/b/c/d run hub browse
   assert_status 1
   assert_output_equals \

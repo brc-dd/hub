@@ -50,6 +50,12 @@ valid. Run `gh auth login -h HOST`, and check with `gh auth status`.
 
 ## Finding the project
 
+### `not in a git repository`
+
+The command works on the current project, and you are not inside a
+repository. Change into one, or name the project for this command:
+`GH_REPO=OWNER/REPO git browse`.
+
 ### `no GitHub remote found (looked for upstream, github, origin)`
 
 None of the repository's remotes points to a host gh is logged in to. Check

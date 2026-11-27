@@ -370,7 +370,7 @@ $page/feature"
 @test "hub compare outside a repository without a range needs GH_REPO and a work tree" {
   run hub compare
   assert_status 1
-  assert_output_equals 'hub compare: no GitHub remote found (looked for upstream, github, origin)'
+  assert_output_equals 'hub compare: not in a git repository (set GH_REPO to name the project)'
   GH_REPO=cli/cli run hub compare
   assert_status 1
   assert_output_contains 'not a git repository'
