@@ -90,7 +90,8 @@ hub_cmd_fetch() {
   for user in "${members[@]}"; do
     _hub_fetch_remote "$user" && continue
     hub::is_owner "$user" || hub::exec_git fetch "$@"
-    ! _hub_fetch_local "$top" "$user" || hub::exec_git fetch "$@"
+    # With --multiple git takes no path: a directory of that name is not in the way.
+    ((multiple)) || ! _hub_fetch_local "$top" "$user" || hub::exec_git fetch "$@"
     # A member of --multiple that an insteadOf rule rewrites is no login either.
     ((! multiple)) || [[ $(hub::git_query ls-remote --get-url -- "$user") == "$user" ]] \
       || hub::exec_git fetch "$@"

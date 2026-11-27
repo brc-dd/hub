@@ -337,6 +337,19 @@ git remote add bob https://github.com/bob/dotfiles.git
 git fetch --multiple alice -- bob'
 }
 
+@test "hub fetch --multiple adds a user whose name is a directory here, which git cannot mean" {
+  mkdir alice
+  run hub --noop fetch --multiple alice bob
+  assert_success
+  assert_output_equals 'git remote add alice https://github.com/alice/dotfiles.git
+git remote add bob https://github.com/bob/dotfiles.git
+git fetch --multiple alice bob'
+  # Without --multiple the word is a path, and the line is git's.
+  run hub --noop fetch alice
+  assert_success
+  assert_output_equals 'git fetch alice'
+}
+
 @test "hub fetch --multiple keeps remotes and groups, and asks gh only about the others" {
   git config remotes.mine origin
   run hub fetch --multiple mine origin alice
