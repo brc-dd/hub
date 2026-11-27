@@ -69,8 +69,9 @@
 #     The original hub created public repositories by default.
 #
 #     Before it creates anything, hub checks the name, the remote and, with
-#     `--push`, the current branch. A remote of that name that points
-#     anywhere else is an error. Name another one with `--remote-name`.
+#     `--push`, the current branch. A remote of that name that points or
+#     pushes anywhere else is an error. Name another one with
+#     `--remote-name`.
 #
 #     The repository is created on the default host, unless NAME has a host
 #     or is a URL. The URL of a new remote follows gh's `git_protocol`.
@@ -89,7 +90,7 @@
 
 hub_cmd_create() {
   local visibility=--private description='' homepage='' remote=origin push=0 browse=0 copy=0
-  local host owner='' repo url branch rc=0 found there who what have_remote=0
+  local host owner='' repo url branch rc=0 found there who what pushes have_remote=0
   local -a operands=() cmd
   hub::normalize_opts dh '--description --homepage --remote-name' "$@"
   set -- "${HUB_ARGS[@]}"
@@ -136,12 +137,16 @@ hub_cmd_create() {
     hub::die "not a repository: $(hub::shown "${operands[0]-$repo}")" \
       '(use NAME, OWNER/NAME, HOST/OWNER/NAME or a repository URL)'
   fi
+  # A kept remote's name goes to git push too: it must not read as an option.
+  hub::valid_remote_name "$remote" || hub::die "not a remote name: $(hub::shown "$remote")"
   # A remote that points at the new repository already, as after hub init -g, is kept.
   if found=$(hub::remote_project "$remote"); then
     read -r there who what <<<"$found"
     if [[ $there == "$host" && ${what,,} == "${repo,,}" ]]; then
       [[ -n $owner ]] || owner=$(hub::login "$host") || exit 1
-      [[ ${who,,} != "${owner,,}" ]] || have_remote=1
+      # The push URL too: --push sends the branch there.
+      pushes=$(hub::remote_project "$remote" push) || pushes=''
+      [[ ${who,,} != "${owner,,}" || ${pushes,,} != "${found,,}" ]] || have_remote=1
     fi
   fi
   ((have_remote)) || hub::require_new_remote "$remote"

@@ -66,7 +66,10 @@ hub_cmd_remote() {
     *) hub::exec_git remote "$@" ;;
   esac
   # hub's -p is dropped first, so no line handed to git, by hub::scan either, carries it.
-  ! hub::drop_flag p "$valued" "${words[@]:sub+1}" || proto=ssh
+  # shellcheck disable=SC2034  # hub::scan reads it
+  local HUB_FLAG=''
+  # shellcheck disable=SC2034
+  ! hub::drop_flag p "$valued" "${words[@]:sub+1}" || proto=ssh HUB_FLAG=-p
   args=("${words[@]:0:sub+1}" "${HUB_ARGS[@]}")
   hub::scan "$valued" "${args[@]}"
   for i in "${HUB_OPTIONS[@]}"; do

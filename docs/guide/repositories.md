@@ -91,7 +91,7 @@ the first of these remotes points to:
 1. `upstream`
 2. `github`
 3. `origin`
-4. any other remote that points to GitHub
+4. any other remote that points to GitHub, in the order they were added
 
 So in a clone of your fork that also has an `upstream` remote, the project is
 the repository `upstream` points to, not your fork.

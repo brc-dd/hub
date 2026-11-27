@@ -21,8 +21,8 @@
 #
 #     --remote-name NAME
 #         Name the remote NAME. With `--remote-name origin`, hub first renames
-#         an existing `origin` that points elsewhere to `upstream`. Your fork
-#         as `origin` and the project as `upstream` is GitHub's own layout.
+#         the project's `origin` to `upstream`. Your fork as `origin` and the
+#         project as `upstream` is GitHub's own layout.
 #
 #     --org ORG
 #         Fork into the organization ORG. `hub fork ORG` means the same.
@@ -58,8 +58,13 @@
 #     not in use. A remote that already points at the fork is kept, and hub
 #     prints `existing remote: NAME`. hub takes a remote to point at the fork
 #     when its repository has the fork's owner and name, unless GitHub says
-#     that this repository is not a fork. With `--remote-name origin`, the
-#     name `upstream` must not be in use.
+#     that this repository is not a fork. Under another name, the repository
+#     must be a fork of the project on GitHub.
+#
+#     With `--remote-name origin`, the name `upstream` must not be in use, and
+#     an `origin` that is there must be the project's remote. hub refuses any
+#     other `origin`, since `upstream` is where hub looks for the project
+#     first.
 #
 #     In the rare case that GitHub then answers with another repository, hub
 #     stops and names the fork, which exists by then.
@@ -74,7 +79,7 @@
 
 hub_cmd_fork() {
   local no_remote=0 branch_only=0 remote='' org='' fork_name='' project host owner repo fork
-  local mine='' existing='' rename=0 there who what expected
+  local mine='' existing='' rename=0 there who what expected parent
   local -a opts=() operands=()
   hub::normalize_opts '' '--remote-name --org --fork-name' "$@"
   set -- "${HUB_ARGS[@]}"
@@ -135,14 +140,26 @@ hub_cmd_fork() {
     # A remote stays when it can be the fork: a fork of that owner's, under the name the fork
     # gets. GitHub's answer then tells. Any other remote of that name is in the way, which hub
     # says before anything is forked.
-    if [[ $there != "$host" || ${who,,} != "${mine,,}" || ${what,,} != "${expected,,}" ]] \
-      || [[ $(gh api --hostname "$host" "repos/$who/$what" --jq .fork 2>/dev/null) == false ]]; then
+    if [[ $there != "$host" || ${who,,} != "${mine,,}" ]]; then
+      existing=''
+    elif [[ ${what,,} != "${expected,,}" ]]; then
+      # A fork keeps the name it has: renamed, made with --fork-name, or dotfiles-1 next to a
+      # dotfiles of your own. GitHub tells whether this repository is the project's fork.
+      parent=$(gh api --hostname "$host" "repos/$who/$what" --jq .parent.full_name 2>/dev/null) \
+        || parent=''
+      [[ ${parent,,} == "${owner,,}/${repo,,}" ]] || existing=''
+    elif [[ $(gh api --hostname "$host" "repos/$who/$what" --jq .fork 2>/dev/null) == false ]]; then
       existing=''
     fi
   fi
   if [[ -z $existing && $remote == origin ]] && hub::remote_exists origin; then
-    # GitHub's own layout for a fork: the project becomes upstream.
+    # GitHub's own layout for a fork: the project becomes upstream. Any other origin is in the way.
     hub::require_new_remote upstream
+    there=$(hub::remote_project origin) || there=''
+    [[ ${there,,} == "${project,,}" ]] \
+      || hub::die 'remote already exists: origin, and it is not the project' \
+        '(name another with --remote-name NAME)'
+    hub::require_unnested_remote origin origin
     rename=1
   elif [[ -z $existing ]]; then
     hub::require_new_remote "$remote"

@@ -343,6 +343,19 @@ ghe_hosts() {
   assert_gh_not_called
 }
 
+@test "remote add -p stops on a line hub cannot read, and adds no remote" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  run hub remote add -p --trac main bob bob
+  assert_status 1
+  assert_output_equals \
+    'hub remote: cannot read --trac next to -p (write each option apart and in full)'
+  assert_equals "$(git remote)" origin
+  # Without -p the line is git's, as typed.
+  run hub --noop remote add --trac main bob bob
+  assert_success
+  assert_output_equals 'git remote add --trac main bob bob'
+}
+
 @test "remote add and set-url keep a word git rewrites through url.BASE.insteadOf" {
   make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
   git config url.git@corp.example.test:.insteadOf corp/

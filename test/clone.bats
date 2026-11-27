@@ -392,6 +392,17 @@ empty_dir() {
   assert_gh_not_called
 }
 
+@test "clone -p stops on a line hub cannot read" {
+  run hub clone -p -qb main mislav/dotfiles
+  assert_status 1
+  assert_output_equals \
+    'hub clone: cannot read -qb next to -p (write each option apart and in full)'
+  run hub clone -p mislav/dotfiles --depth
+  assert_status 1
+  assert_output_equals 'hub clone: --depth needs a value'
+  [[ ! -e dotfiles ]]
+}
+
 @test "clone hands a line it cannot read with certainty to git untouched" {
   serve_github alice/dotfiles
   empty_dir

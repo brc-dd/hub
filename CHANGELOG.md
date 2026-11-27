@@ -24,8 +24,9 @@ All notable changes to hub are documented here. The format follows
   after USER.
 - `fetch --multiple USER...` adds the missing users' remotes, as a
   comma-separated list does.
-- `fork --remote-name origin` first renames an `origin` that points elsewhere
-  to `upstream`, as hub 2.x and `gh repo fork` do.
+- `fork --remote-name origin` first renames the project's `origin` to
+  `upstream`, as hub 2.x and `gh repo fork` do. An `origin` that is neither
+  the fork nor the project is refused.
 - Man pages: `man hub` and `man hub-COMMAND` show the manuals that `hub help`
   prints. The Homebrew formula and `make install` install them, and
   `script/man` (`make man`) renders them.
@@ -43,6 +44,12 @@ All notable changes to hub are documented here. The format follows
 - `create` keeps a remote that already points at the repository it is about
   to create, so `create` works after `init -g`. A remote of that name that
   points anywhere else is refused, as before.
+- Without a remote called `upstream`, `github` or `origin`, the project is
+  the GitHub remote that was added first, not the first by name. A remote
+  that `fork` or `fetch USER` adds later no longer becomes the project.
+- `clone`, `remote` and `submodule add` with `-p` stop with a message on a
+  command line that hub cannot read with certainty, such as one with an
+  abbreviated option. Before, git ran the line without the `-p`.
 - `hub alias fish` prints a line that keeps the alias to interactive shells,
   because fish reads its startup file for scripts too. `hub alias bash`
   names `~/.bash_profile` for macOS next to `~/.bashrc`.
@@ -63,6 +70,9 @@ All notable changes to hub are documented here. The format follows
   say it could not be determined.
 - `cherry-pick` with a short commit id refuses GitHub's answer when it is not
   that commit, as for a branch or tag with a name made of hex digits.
+- `fork` and `create` refuse a remote name that git cannot add next to an
+  existing one, such as `origin/fork` next to `origin`, before anything is
+  made on GitHub.
 - `clone` leaves a name that git rewrites through `url.BASE.insteadOf` to
   git, as `fetch`, `push` and `remote` do.
 - `pull-request` without a message says what turns gh's prompts off

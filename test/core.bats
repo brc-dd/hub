@@ -243,6 +243,22 @@ usage: hub thing [-a] [-b VALUE]
   assert_equals "$(git remote)" origin
 }
 
+@test "require_new_remote refuses a name that lies under a remote's name, or the reverse" {
+  local hint='(name another with --remote-name NAME)'
+  make_repo r origin=https://github.com/o/r.git
+  run hub::require_new_remote origin/fork
+  assert_status 1
+  assert_output_equals "hub test: remote origin is in the way of the name origin/fork $hint"
+  git remote add team/alice https://github.com/a/r.git
+  run hub::require_new_remote team
+  assert_status 1
+  assert_output_equals "hub test: remote team/alice is in the way of the name team $hint"
+  run hub::require_new_remote Team/bob
+  assert_success
+  run hub::require_new_remote teams
+  assert_success
+}
+
 @test "require_new_remote refuses a name that differs from a remote's only in case" {
   make_repo r origin=https://github.com/o/r.git Mislav=https://github.com/mislav/r.git
   run hub::require_new_remote ORIGIN
@@ -659,6 +675,18 @@ usage: hub thing [-a] [-b VALUE]
   assert_output_equals 'github.com u r'
   run hub::project_remote
   assert_output_equals upstream
+}
+
+@test "project takes the other remotes in the order they were added, not by name" {
+  make_repo r
+  git remote add rails https://github.com/rails/rails.git
+  git remote add alice https://github.com/alice/rails.git
+  run hub::project
+  assert_output_equals 'github.com rails rails'
+  run hub::project_remote
+  assert_output_equals rails
+  GH_REPO=alice/rails run hub::project_remote
+  assert_output_equals alice
 }
 
 @test "project takes GH_REPO, and project_remote finds the remote it names" {

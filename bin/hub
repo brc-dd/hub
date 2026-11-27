@@ -94,7 +94,7 @@
 #         upstream
 #         github
 #         origin
-#         any other remote
+#         any other remote, in the order they were added
 #
 #     A remote is on GitHub when its URL names github.com, `GH_HOST` or a host
 #     that gh is logged in to. An ssh host alias counts when it resolves to
@@ -118,7 +118,8 @@
 #     when hub cannot tell an option's value from the name. That happens with
 #     an abbreviated option that takes a value (`--dep 1`), and with such an
 #     option at the end of a cluster (`-qb main`). Write `--depth 1` and `-q
-#     -b main`.
+#     -b main`. With hub's own `-p` or `-g` on such a line, hub stops with a
+#     message instead.
 #
 # ENVIRONMENT
 #     GH_HOST
@@ -239,6 +240,7 @@ fi
 HUB_NOOP=0
 hub_keep_git_dir=0
 hub_bare=()
+hub_bare_then_c=0
 [[ -z ${GIT_DIR+set} ]] || hub_keep_git_dir=1
 hub_globals=()
 unset hub_word
@@ -248,6 +250,7 @@ while (($#)); do
     -C | -c | --config-env | --git-dir | --work-tree | --namespace | --attr-source | \
       --super-prefix | --shallow-file)
       [[ $1 != --git-dir ]] || hub_keep_git_dir=1
+      [[ $1 != -C || ${#hub_bare[@]} -eq 0 ]] || hub_bare_then_c=1
       hub_globals+=("$1")
       shift
       (($#)) || break
@@ -277,8 +280,11 @@ case ${hub_word-} in
   *) hub_name=${hub_word-} ;;
 esac
 
+# git --bare -C DIR init makes the repository where --bare was read, not in DIR, unless the git
+# directory is named: hub cannot move that --bare behind the command, so the line is git's.
 if [[ -z ${hub_word+set} || ! $hub_name =~ ^[a-z][a-z0-9-]*$ ]] \
-  || [[ ! -f $HUB_LIB/cmd/$hub_name.sh ]]; then
+  || [[ ! -f $HUB_LIB/cmd/$hub_name.sh ]] \
+  || [[ $hub_name == init && $hub_bare_then_c == 1 && $hub_keep_git_dir == 0 ]]; then
   set -- "${hub_globals[@]}" ${hub_word+"$hub_word"} "$@"
   if ((HUB_NOOP)); then
     printf -v hub_line '%q ' git "$@"

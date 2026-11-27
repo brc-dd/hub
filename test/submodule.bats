@@ -97,6 +97,15 @@ https://github.com/jingweno/gh.git vendor/gh"
   assert_gh_not_called
 }
 
+@test "submodule add -p stops on a line hub cannot read" {
+  make_repo proj
+  run hub submodule add -p -qb main mislav/dotfiles vendor/dotfiles
+  assert_status 1
+  assert_output_equals \
+    'hub submodule: cannot read -qb next to -p (write each option apart and in full)'
+  [[ ! -e vendor ]]
+}
+
 @test "submodule add REPO without a known login fails before git runs" {
   stub_gh 'config get user -h github.com' '' 1
   superproject

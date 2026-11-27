@@ -407,6 +407,12 @@ git fetch --multiple alice bob'
   assert_gh_not_called
 }
 
+@test "hub fetch ignores a HUB_FLAG in the environment: the line is still git's" {
+  HUB_FLAG=-x run hub --noop fetch -qj 3 origin
+  assert_success
+  assert_output_equals 'git fetch -qj 3 origin'
+}
+
 @test "hub fetch without an operand is git's" {
   serve_branch mislav/dotfiles fresh 'fresh on origin'
   run hub fetch --all

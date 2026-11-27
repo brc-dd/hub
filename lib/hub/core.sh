@@ -4,7 +4,7 @@
 # Sourced by bin/hub with HUB_ROOT, HUB_LIB and HUB_COMMAND set. A helper prints its answer on
 # stdout and returns non-zero when it has none, unless its contract says it sets a HUB_* global.
 
-HUB_ARGS=() HUB_OPERANDS=() HUB_OPTIONS=() HUB_FLAGS='' HUB_REST=''
+HUB_ARGS=() HUB_OPERANDS=() HUB_OPTIONS=() HUB_FLAGS='' HUB_REST='' HUB_FLAG=''
 declare -gA HUB_URL=()
 # gh reads GH_HOST; hub 2.x users have GITHUB_HOST.
 if [[ -z ${GH_HOST-} && -n ${GITHUB_HOST-} ]]; then export GH_HOST=$GITHUB_HOST; fi
@@ -161,6 +161,20 @@ hub::require_new_remote() {
   done < <(hub::remotes)
   ! hub::remote_exists "$1" \
     || hub::die "remote already exists: $1 (name another with --remote-name NAME)"
+  hub::require_unnested_remote "$1"
+}
+
+# hub::require_unnested_remote NAME [EXCEPT] : die when NAME lies under another remote's name or
+# the other way round (origin and origin/fork), which git remote add refuses. EXCEPT is a remote
+# that is renamed away first.
+hub::require_unnested_remote() {
+  local other
+  while IFS= read -r other; do
+    [[ $other != "${2-}" ]] || continue
+    [[ ${other,,}/ != "${1,,}"/* && ${1,,}/ != "${other,,}"/* ]] \
+      || hub::die "remote $(hub::shown "$other") is in the way of the name $(hub::shown "$1")" \
+        '(name another with --remote-name NAME)'
+  done < <(hub::remotes)
 }
 
 # hub::default_branch HOST OWNER REPO [REMOTE] : REMOTE's remote_head, else gh's; never dies.
@@ -301,10 +315,21 @@ hub::remote_project() {
 
 # _hub_core_find_remote [PROJECT] : "REMOTE HOST OWNER REPO" of the first GitHub remote (PROJECT's).
 _hub_core_find_remote() {
-  local remote found
-  local -a remotes
-  mapfile -t remotes < <(hub::remotes)
-  for remote in upstream github origin "${remotes[@]}"; do
+  local remote found key
+  local -a remotes=()
+  for remote in upstream github origin; do
+    found=$(hub::remote_project "$remote") || continue
+    [[ -z ${1-} || ${found,,} == "${1,,}" ]] && printf '%s %s\n' "$remote" "$found" && return 0
+  done
+  # The other remotes in the order they were added, not by name: a remote that hub adds later,
+  # for your fork or for another user, does not become the project. git remote adds the ones
+  # without a remote.NAME.url.
+  while IFS= read -r key; do
+    key=${key#remote.} && remotes+=("${key%.url}")
+  done < <(git config --name-only --get-regexp '^remote\..+\.url$' 2>/dev/null)
+  mapfile -t -O "${#remotes[@]}" remotes < <(hub::remotes)
+  for remote in "${remotes[@]}"; do
+    [[ $remote != upstream && $remote != github && $remote != origin ]] || continue
     found=$(hub::remote_project "$remote") || continue
     [[ -z ${1-} || ${found,,} == "${1,,}" ]] && printf '%s %s\n' "$remote" "$found" && return 0
   done
@@ -581,8 +606,10 @@ hub::scan() {
     [[ $word != -?* ]] || HUB_OPTIONS+=("$i")
     if hub::takes_value "$table" "$word"; then
       # hub reads only an exact entry: git would expand --dep, and -qb is unclear.
-      if ! _hub_core_entry "$table" "$word" || ((i + 1 == $#)); then
-        _hub_core_unread "$word" "$@"
+      _hub_core_entry "$table" "$word" || _hub_core_unread "$word" "$@"
+      if ((i + 1 == $#)); then
+        [[ -z $HUB_FLAG ]] || hub::die "$(hub::shown "$word") needs a value"
+        hub::exec_git "$HUB_COMMAND" "$@"
       fi
       ((i += 1))
       continue

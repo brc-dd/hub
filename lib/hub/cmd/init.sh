@@ -78,8 +78,12 @@ hub_cmd_init() {
   fi
   name=${top##*/} && name=${name%.git}
   name=${name//[^A-Za-z0-9_.-]/-}
-  hub::is_shorthand "$name" || hub::die "cannot name a repository after $(hub::shown "$dir")" \
-    '(run git init, then git remote add origin URL)'
+  if ! hub::is_shorthand "$name"; then
+    # The directory's own name, not the word typed: . says nothing.
+    name=${top##*/}
+    hub::die "cannot name a repository after $(hub::shown "${name:-$top}")" \
+      '(run git init, then git remote add origin URL)'
+  fi
   # The login first: without it nothing is created.
   host=$(hub::host) && login=$(hub::login "$host") || exit 1
   hub::git init "${line[@]}" || exit

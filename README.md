@@ -44,7 +44,7 @@ Then log in with `gh auth login`, and add the alias to your shell's startup
 file:
 
 ```sh
-# ~/.zshrc or ~/.bashrc
+# ~/.zshrc, or ~/.bashrc (on macOS, ~/.bash_profile)
 eval "$(hub alias -s)"
 
 # ~/.config/fish/config.fish

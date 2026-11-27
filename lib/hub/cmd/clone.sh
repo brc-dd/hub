@@ -54,7 +54,10 @@ hub_cmd_clone() {
   local valued="${table[*]}" repo owner host protocol="" i
   local -a line
   # hub's -p is dropped first, so no line handed to git, by hub::scan either, carries it.
-  ! hub::drop_flag p "$valued" "$@" || protocol=ssh
+  # shellcheck disable=SC2034  # hub::scan reads it
+  local HUB_FLAG=''
+  # shellcheck disable=SC2034
+  ! hub::drop_flag p "$valued" "$@" || protocol=ssh HUB_FLAG=-p
   line=("${HUB_ARGS[@]}")
   hub::scan "$valued" "${line[@]}"
   ((${#HUB_OPERANDS[@]})) || hub::exec_git clone "${line[@]}"

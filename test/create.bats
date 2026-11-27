@@ -371,6 +371,52 @@ gh repo create github.com/mislav/work --private"
   assert_output_lacks 'repo create'
 }
 
+@test "hub create keeps a remote only when it is on the host the repository goes to" {
+  local taken='hub create: remote already exists: origin (name another with --remote-name NAME)'
+  two_hosts
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  GH_HOST=ghe.example.com run hub create
+  assert_status 1
+  assert_output_equals "$taken"
+  run hub create ghe.example.com/mislav/dotfiles
+  assert_status 1
+  assert_output_equals "$taken"
+  git remote set-url origin https://ghe.example.com/mislav/dotfiles.git
+  run hub create
+  assert_status 1
+  assert_output_equals "$taken"
+  run gh_calls
+  assert_output_lacks 'repo create'
+}
+
+@test "hub create --push does not push through a kept remote that pushes elsewhere" {
+  git init -q --bare "$(server_dir mislav/dotfiles)"
+  git init -q --bare "$(server_dir other/place)"
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  git config remote.origin.pushurl https://github.com/other/place.git
+  run hub create --push
+  assert_status 1
+  assert_output_equals \
+    'hub create: remote already exists: origin (name another with --remote-name NAME)'
+  assert_equals "$(server_ref other/place main)" ''
+  run gh_calls
+  assert_output_lacks 'repo create'
+}
+
+@test "hub create checks a remote name before gh creates, also one it would keep or nest" {
+  make_repo dotfiles upstream=https://example.com/up.git
+  # git remote add refuses such a name; git config does not.
+  git config remote.-x.url https://github.com/mislav/dotfiles.git
+  run hub create --remote-name=-x --push
+  assert_status 1
+  assert_output_equals 'hub create: not a remote name: -x'
+  run hub create --remote-name upstream/mine
+  assert_status 1
+  assert_output_contains 'remote upstream is in the way of the name upstream/mine'
+  run gh_calls
+  assert_output_lacks 'repo create'
+}
+
 @test "hub create names an invalid GH_HOST once, whatever the operand" {
   make_repo work
   local arg

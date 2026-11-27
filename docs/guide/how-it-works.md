@@ -66,6 +66,9 @@ that `rails/rails` is the repository.
 A cluster of short options that ends in one with a value has the same effect.
 `git clone -qb main rails/rails` goes to git as typed. Write `-q -b main`.
 
+With one of hub's own options on such a line, `-p` or `init -g`, hub stops
+with a message instead. git would not know the option.
+
 ## See what hub would run
 
 Put `--noop` before the command. hub prints the git and gh commands that
@@ -141,6 +144,9 @@ milliseconds.
   `git checkout`, so `git co PULL-REQUEST-URL` does not reach hub. Type the
   command's own name, or make the alias a shell command:
   `git config --global alias.co '!hub checkout'`.
+- hub looks for remote-tracking branches where git puts them by default, at
+  `refs/remotes/REMOTE/BRANCH`. With another fetch refspec, hub does not see
+  that a branch is pushed.
 - For [where a branch is pushed](./repositories#where-a-branch-is-pushed), hub
   follows a short list of rules. It does not read custom push refspecs or
   `push.default`. When your setup is unusual, name things yourself: `-h` in

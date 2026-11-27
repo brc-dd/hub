@@ -319,6 +319,77 @@ forks() {
   assert_equals "$(gh_calls | grep -c forks)" 1
 }
 
+@test "hub fork refuses a name that git cannot add next to another remote, before gh forks" {
+  local hint='(name another with --remote-name NAME)'
+  dotfiles
+  run hub fork --remote-name origin/fork
+  assert_status 1
+  assert_output_equals "hub fork: remote origin is in the way of the name origin/fork $hint"
+  git remote add mislav/work https://example.com/work.git
+  run hub fork
+  assert_status 1
+  assert_output_equals "hub fork: remote mislav/work is in the way of the name mislav $hint"
+  run gh_calls
+  assert_output_lacks forks
+}
+
+@test "hub fork twice says existing remote when the fork has a name of its own" {
+  dotfiles
+  stub_forks mislav/dotfiles-1
+  stub_gh 'api --hostname github.com repos/mislav/dotfiles-1 --jq .parent.full_name' \
+    dotcom/dotfiles
+  run hub fork
+  assert_success
+  assert_output_equals 'new remote: mislav'
+  assert_equals "$(git remote get-url mislav)" https://github.com/mislav/dotfiles-1.git
+  run hub fork
+  assert_success
+  assert_output_equals 'existing remote: mislav'
+  # A repository of yours with another parent is in the way.
+  stub_gh 'api --hostname github.com repos/mislav/dotfiles-1 --jq .parent.full_name' \
+    other/project
+  run hub fork
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
+  assert_equals "$(gh_calls | grep -c forks)" 2
+}
+
+@test "hub fork takes a remote on another host to be in the way, before gh forks" {
+  two_hosts
+  dotfiles
+  git remote add mislav https://ghe.example.com/mislav/dotfiles.git
+  run hub fork
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
+  run gh_calls
+  assert_output_lacks forks
+}
+
+@test "hub fork --fork-name takes a fork under another name to be in the way" {
+  # GitHub calls the repository a fork here, so only the name decides.
+  dotfiles
+  git remote add mislav https://github.com/mislav/dotfiles.git
+  run hub fork --fork-name dots
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
+  run gh_calls
+  assert_output_lacks forks
+}
+
+@test "hub fork does not turn your fork into the project when no remote has a usual name" {
+  make_repo proj
+  hub remote add rails/rails
+  stub_forks mislav/rails
+  run hub fork
+  assert_success
+  assert_equals "$(git remote | tr '\n' ' ')" 'mislav rails '
+  run hub --noop pull-request -f -h topic -m 'A title'
+  assert_output_contains '--repo github.com/rails/rails'
+}
+
 @test "hub fork --remote-name origin renames the project's origin to upstream first" {
   dotfiles
   git switch -q -c topic
@@ -355,6 +426,35 @@ forks() {
   assert_status 1
   assert_output_equals \
     'hub fork: remote already exists: upstream (name another with --remote-name NAME)'
+  run gh_calls
+  assert_output_lacks forks
+}
+
+@test "hub fork --remote-name origin leaves an origin that is not the project alone" {
+  make_repo proj origin=https://github.com/mislav/notes.git \
+    github=https://github.com/dotcom/dotfiles.git
+  stub_forks mislav/dotfiles
+  run hub fork --remote-name origin
+  assert_status 1
+  local hint='(name another with --remote-name NAME)'
+  assert_output_equals "hub fork: remote already exists: origin, and it is not the project $hint"
+  assert_equals "$(git remote get-url origin)" https://github.com/mislav/notes.git
+  run gh_calls
+  assert_output_lacks forks
+  # The project is still the one it was.
+  run hub --noop pull-request -f -h x -m x
+  assert_output_contains '--repo github.com/dotcom/dotfiles'
+}
+
+@test "hub fork --remote-name origin keeps origin when git could not add the new one" {
+  dotfiles
+  # git refuses to add origin/x next to origin; older repositories carry such remotes.
+  git config remote.origin/x.url https://example.com/x.git
+  git config remote.origin/x.fetch '+refs/heads/*:refs/remotes/origin/x/*'
+  run hub fork --remote-name origin
+  assert_status 1
+  assert_equals "$(git remote get-url origin)" https://github.com/dotcom/dotfiles.git
+  assert_equals "$(git remote | tr '\n' ' ')" 'origin origin/x '
   run gh_calls
   assert_output_lacks forks
 }

@@ -218,6 +218,15 @@ assert_gh_not_called() {
   }
 }
 
+# two_hosts : gh is logged in to github.com and ghe.example.com; github.com stays the default.
+two_hosts() {
+  mkdir -p "$GH_CONFIG_DIR"
+  printf 'github.com:\n    user: mislav\nghe.example.com:\n    user: mislav\n' \
+    >"$GH_CONFIG_DIR/hosts.yml"
+  stub_gh 'config get user -h ghe.example.com' mislav
+  stub_gh 'config get git_protocol -h ghe.example.com' https
+}
+
 # opened : the URLs the browser stub was given, one per line.
 opened() { cat "$HUB_TEST_TMP/browser.log" 2>/dev/null; }
 

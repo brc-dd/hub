@@ -109,7 +109,7 @@ git -C ../other.git remote add -- origin https://github.com/mislav/other.git'
   assert_output_equals "hub init: cannot read --initial-b next to -g $hint"
   run hub init -g proj -b
   assert_status 1
-  assert_output_equals "hub init: cannot read -b next to -g $hint"
+  assert_output_equals 'hub init: -b needs a value'
   [[ ! -e proj ]]
   assert_gh_not_called
   # Without -g such a line is git's, as typed.
@@ -157,6 +157,26 @@ git -C ../other.git remote add -- origin https://github.com/mislav/other.git'
   assert_output_equals \
     'hub init: cannot name a repository after / (run git init, then git remote add origin URL)'
   assert_gh_not_called
+}
+
+@test "init -g names the directory it cannot name a repository after, not the word typed" {
+  mkdir -- -foo && cd -- -foo
+  run hub init -g
+  assert_status 1
+  assert_output_equals \
+    'hub init: cannot name a repository after -foo (run git init, then git remote add origin URL)'
+  [[ ! -e .git ]]
+}
+
+@test "git --bare -C DIR init is git's: the repository is where git read --bare" {
+  mkdir -p g/a h/a
+  (cd g && git --bare -C a init -q)
+  (cd h && hub --bare -C a init -q)
+  [[ -e g/HEAD && ! -e g/a/HEAD ]]
+  [[ -e h/HEAD && ! -e h/a/HEAD ]]
+  run hub --noop --bare -C h/a init -g
+  assert_success
+  assert_output_equals 'git --bare -C h/a init -g'
 }
 
 @test "init -g in a repository that has an origin relays git's refusal" {
