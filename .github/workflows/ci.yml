@@ -79,6 +79,25 @@ jobs:
 
       - run: make check
 
+  docs:
+    name: website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          working-directory: docs
+          runtime: node@24
+          require-lockfile: true
+
+      # The reference pages are rendered from the manuals, and a dead link fails the build.
+      - run: pnpm build
+        working-directory: docs
+
   lockfile:
     name: actions.lock
     runs-on: ubuntu-latest

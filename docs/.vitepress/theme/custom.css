@@ -1,0 +1,12 @@
+/* The reference pages list options and other terms as definition lists. */
+.vp-doc dl {
+  margin: 16px 0;
+}
+
+.vp-doc dt {
+  margin-top: 16px;
+}
+
+.vp-doc dd {
+  margin: 4px 0 0 24px;
+}

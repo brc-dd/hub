@@ -26,16 +26,25 @@ All notable changes to hub are documented here. The format follows
   comma-separated list does.
 - `fork --remote-name origin` first renames an `origin` that points elsewhere
   to `upstream`, as hub 2.x and `gh repo fork` do.
-- A manuals website at https://brc-dd.github.io/hub/: `script/site DIR`
-  (`make site`) renders the manuals that `hub help` prints as static HTML,
-  and the Pages workflow publishes them on every push to `main` that changes
-  a manual.
+- Man pages: `man hub` and `man hub-COMMAND` show the manuals that `hub help`
+  prints. The Homebrew formula and `make install` install them, and
+  `script/man` (`make man`) renders them.
+- `hub help hub` prints hub's own manual, and `hub help hub-COMMAND` the
+  manual of any command.
+- A website at https://brc-dd.github.io/hub/ with a guide and every manual.
+  It replaces the documents under `docs/`.
 
 ### Changed
 
 - `fork` prints `new remote: NAME` for the remote it adds. When the remote
   already points at the fork, it prints `existing remote: NAME` and succeeds
   instead of refusing the name.
+- The manuals have the layout of man pages: NAME, SYNOPSIS, DESCRIPTION,
+  OPTIONS, EXAMPLES and SEE ALSO. A usage error prints `usage:` and the
+  synopsis.
+- `hub help COMMAND` for a git command that hub extends, such as `clone`, is
+  git's manual, as in hub 2.x, so that `git help clone` under the alias shows
+  what it always did. hub's manual for it is `hub help hub-clone`.
 
 ### Fixed
 
@@ -188,12 +197,13 @@ untouched. Every GitHub request goes through gh, with gh's login, hosts and
 that hub does not extend run on any bash; hub's commands need bash 5. Every
 command is one module in one directory, `lib/hub/cmd/`, and the module's
 header is its manual. Behavior differs from 0.1.0 in the ways listed here;
-[docs/compatibility.md](docs/compatibility.md) compares hub with hub 2.x.
+[Coming from the original hub](https://brc-dd.github.io/hub/guide/coming-from-hub)
+compares hub with hub 2.x.
 
 ### Removed
 
-[docs/compatibility.md](docs/compatibility.md) names what to use instead of
-each item that hub 2.x also had.
+[Coming from the original hub](https://brc-dd.github.io/hub/guide/coming-from-hub)
+names what to use instead of each item that hub 2.x also had.
 
 - `git config hub.protocol` is not read.
 - `git config hub.host` is not read.
