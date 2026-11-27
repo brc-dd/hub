@@ -31,6 +31,15 @@ example_output() {
     on { print substr($0, 9) }'
 }
 
+# example_prints COMMAND LINE : what the manual shows hub printing after "$ hub LINE": the lines
+# of example_output without the "> " lines and the lines that continue them.
+example_prints() {
+  example_output "$1" "$2" | awk '
+    more { more = /\\$/; next }
+    /^> / { more = /\\$/; next }
+    { print }'
+}
+
 # words LINE : the shell words of LINE joined by single spaces, quotes and escapes undone.
 words() {
   local -a w
@@ -183,7 +192,8 @@ feature() {
   stub_gh 'pr view https://github.com/jingweno/gh/pull/73 *' \
     'Merge pull request #73 from jingweno/feature\nA title'
   assert_examples merge
-  stub_gh 'api --help' ''
+  # A gh that has the option: hub adds it to the download.
+  stub_gh 'api --help' '      --allow-escape-sequences   Keep escape sequences'
   stub_gh 'api --hostname github.com repos/cli/cli/pulls/55 -H Accept: *' 'a patch'
   assert_examples am
   assert_examples apply
@@ -206,6 +216,7 @@ feature() {
   feature mislav
   printf 'Fix the bug\n\nIt was a typo.\n' >message.md
   assert_example pull-request 'pull-request -b develop -F message.md -r bob'
+  assert_example pull-request "pull-request -b stable -h main -m 'Release 2.0'"
 }
 
 @test "create, delete and fork run the commands their manuals show" {
@@ -213,15 +224,34 @@ feature() {
   assert_examples create
   assert_examples delete
   cd "$HUB_TEST_TMP"
-  serve_github dotcom/dotfiles mislav/dotfiles
-  clone_served dotcom/dotfiles forked
-  stub_gh 'api --hostname github.com --method POST repos/*/forks*' mislav/dotfiles
+  serve_github rails/rails mislav/rails
+  clone_served rails/rails forked
+  stub_gh 'api --hostname github.com --method POST repos/*/forks*' mislav/rails
   assert_examples fork
+  run hub fork
+  assert_success
+  assert_output_equals "$(example_prints fork fork | sed 's/LOGIN/mislav/g')"
+  git remote remove mislav
+  run hub fork --remote-name origin
+  assert_success
+  assert_output_equals "$(example_prints fork 'fork --remote-name origin')"
 }
 
-@test "sync fetches the remotes its manual shows, in a clone and in a fork's clone" {
+@test "sync runs the commands its manual shows, after a merge and in a fork's clone" {
+  local ids='s/(was [0-9a-f]*)/(was ID)/'
   dotfiles
+  git switch -q -c fix-typo
+  git commit -q --allow-empty -m 'Fix a typo'
+  git push -q -u origin fix-typo
+  git -C "$(server_dir mislav/dotfiles)" update-ref refs/heads/main "$(tip fix-typo)"
+  git -C "$(server_dir mislav/dotfiles)" update-ref -d refs/heads/fix-typo
+  git switch -q main
+  # --noop prints the fetch instead of running it, so the branches are judged as fetched.
+  git fetch -q --prune origin
   assert_example sync sync
+  run hub sync
+  assert_success
+  assert_equals "$(sed "$ids" <<<"$output")" "$(example_prints sync sync | sed "$ids")"
   cd "$HUB_TEST_TMP"
   serve_github dotcom/dotfiles
   clone_served mislav/dotfiles fork

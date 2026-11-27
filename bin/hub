@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # NAME
-#     hub - Use git with GitHub's commands, on top of the GitHub CLI
+#     hub - Make git easier with GitHub
 #
 # SYNOPSIS
 #     hub [--noop] [GIT-OPTIONS...] COMMAND [ARGS...]
@@ -9,20 +9,26 @@
 #
 # DESCRIPTION
 #     hub runs git, and adds the GitHub commands of the original hub: `hub clone
-#     OWNER/REPO`, `hub pull-request`, `hub sync` and the rest. The GitHub CLI,
-#     gh, does the work on GitHub, so hub uses gh's login, hosts and settings,
-#     and has no token or configuration of its own.
+#     OWNER/REPO`, `hub pull-request`, `hub sync` and the rest. hub talks to
+#     GitHub through the GitHub CLI, gh. It uses gh's login, hosts and
+#     settings, and has no token or configuration of its own.
 #
-#     hub is meant to run as git. Put the line that `hub alias` prints in your
-#     shell's startup file, and `git clone OWNER/REPO` works, while every git
-#     command that is not one of hub's runs unchanged.
+#     hub is meant to be used through the alias `git=hub`. Put the line that
+#     `hub alias` prints in your shell's startup file. Then `git clone
+#     OWNER/REPO` works, and every other git command runs unchanged.
 #
-#     When hub cannot tell what a command line means, it stops with a message
-#     or hands the line to git as typed. It never guesses.
+#     hub acts only on its own commands and on what it adds to a few of git's
+#     commands, mostly GitHub names and URLs. It passes any other command line
+#     to git as you typed it. When hub cannot be sure what a command line
+#     means, it does the same, or stops with a message. It never guesses.
+#
+#     hub needs bash 5, git 2.30 and gh 2.55, or newer versions. With an older
+#     bash, hub still passes git's commands to git, but it refuses its own
+#     commands and the git commands that it extends.
 #
 # COMMANDS
-#     Git commands that hub extends. They keep git's options and act only on
-#     GitHub names and URLs; any other command line is plain git:
+#     Git commands that hub extends. They keep git's options, and hub steps
+#     in only for the forms that their manuals show:
 #
 #         am, apply, checkout, cherry-pick, clone, fetch, init, merge, push,
 #         remote, submodule
@@ -32,7 +38,7 @@
 #         alias, browse, ci-status, compare, create, delete, fork, help,
 #         pull-request, sync, version
 #
-#     gh's commands, which hub hands to gh:
+#     gh's commands, which hub passes to gh:
 #
 #         api, gist, issue, pr, release
 #
@@ -40,34 +46,81 @@
 #
 # OPTIONS
 #     --noop
-#         Print the git and gh commands that would change something instead of
-#         running them. Commands that only read still run.
+#         Print what would run instead of running it: the git and gh commands
+#         that change something, and `open URL` or `copy URL` for the browser
+#         and the clipboard. hub still makes the lookups it needs for that. A
+#         command line that hub passes to git or gh unchanged is printed too,
+#         and not run.
+#
+#     -v, --version
+#         Run `hub version`.
+#
+#     -h, --help
+#         Run `hub help`.
 #
 #     GIT-OPTIONS
 #         git's own options before the command, such as `-C DIR` and `-c
 #         NAME=VALUE`. They apply to hub's commands too.
 #
+# EXAMPLES
+#     In the manuals, a line that starts with `$` is what you type. A line
+#     that starts with `>` is a command that hub runs for it. Any other line
+#     is output.
+#
+#         $ hub clone rails/rails
+#         > git clone https://github.com/rails/rails.git
+#
+#     With the alias, type `git` wherever a manual says `hub`:
+#
+#         $ git fork
+#         $ git pull-request -p
+#         $ git sync
+#
 # REPOSITORIES
-#     A repository is named `OWNER/REPO`, and `REPO` alone is one of your own.
-#     The host is `GH_HOST`, else the one host gh is logged in to, else
-#     github.com.
+#     A repository is named `OWNER/REPO`. `REPO` alone is one of your own.
+#     USER's copy of a repository is the repository of the same name under
+#     USER.
 #
-#     The project is the repository that the remote `upstream` points to, else
-#     `github`, else `origin`, else any other remote on GitHub. `GH_REPO` names
-#     another one.
+#     The default host is the host for a name that has none. It is the first
+#     of:
 #
-#     A branch pushes to the remote git is told to use (`branch.NAME.pushRemote`,
-#     then `remote.pushDefault`), else to the remote of an upstream branch of
-#     its own name, else to the only remote, else to your fork, else to
-#     `origin`.
+#         GH_HOST
+#         the one host gh is logged in to, when there is exactly one
+#         github.com
+#
+#     The project is the repository on GitHub that pull requests go to. It is
+#     the repository that the first of these remotes points to:
+#
+#         upstream
+#         github
+#         origin
+#         any other remote on GitHub
+#
+#     A remote is on GitHub when its URL names github.com, `GH_HOST` or a host
+#     that gh is logged in to. An ssh host alias counts when it resolves to
+#     such a host. `GH_REPO` names another project.
+#
+#     A branch is pushed to the first of these remotes:
+#
+#         the one in branch.NAME.pushRemote, then remote.pushDefault
+#         the remote of its upstream branch, when that branch has its name
+#         the only remote
+#         your fork
+#         origin
 #
 #     The default branch is the one `refs/remotes/REMOTE/HEAD` points to. When
-#     that ref is missing, hub asks gh.
+#     that ref is missing, `sync` asks gh. `browse` cannot tell then that you
+#     are on the default branch.
+#
+#     The git commands that hub extends pass a command line to git unchanged
+#     when the name could be something else: a URL, a path that exists, or a
+#     word that git rewrites through `url.BASE.insteadOf`. They do the same
+#     when an option is abbreviated.
 #
 # ENVIRONMENT
 #     GH_HOST
-#         The host for names that have none. `GITHUB_HOST`, the original hub's
-#         name for it, is read when `GH_HOST` is not set.
+#         The default host. `GITHUB_HOST`, the original hub's name for it, is
+#         read when `GH_HOST` is not set.
 #
 #     GH_REPO
 #         The project, as `[HOST/]OWNER/REPO` or a URL, instead of the one the
@@ -78,16 +131,30 @@
 #         is instead of reading gh's stored login.
 #
 #     GH_BROWSER, BROWSER
-#         The browser for `browse`, `compare` and `-o`: `GH_BROWSER`, then gh's
-#         `browser` setting, then `BROWSER`, then `open` or `xdg-open`.
+#         The browser for `browse`, `compare` and `-o`. hub takes the first
+#         of `GH_BROWSER`, gh's `browser` setting, `BROWSER`, `open` and
+#         `xdg-open`.
 #
-#     Two of gh's settings matter to hub. `git_protocol` picks https or ssh
-#     URLs for clones and remotes (`gh config set git_protocol ssh`), and
-#     `browser` names the browser.
+#     GH_PROMPT_DISABLED
+#         Keeps gh from asking questions, as gh's `prompt` setting does. Then
+#         `pull-request` needs its message from an option.
+#
+# SETTINGS OF GH
+#     git_protocol
+#         `ssh` gives ssh URLs for clones and remotes, instead of https. Set
+#         it with `gh config set git_protocol ssh`.
+#
+#     browser
+#         The browser, after `GH_BROWSER`.
+#
+#     prompt
+#         `disabled` keeps gh from asking questions, so `pull-request` needs
+#         its message from an option.
 #
 # EXIT STATUS
-#     The status of the last git or gh command hub ran, or 1 when hub refuses
-#     a command line.
+#     The status of the last git or gh command that hub ran. 1 when hub stops
+#     with a message of its own. Some commands, such as `ci-status` and
+#     `sync`, have statuses of their own, which their manuals list.
 #
 # SEE ALSO
 #     git(1), gh(1), hub-alias(1), hub-help(1)

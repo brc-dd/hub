@@ -12,9 +12,10 @@
 #     `OWNER[/REPO]` and runs `git remote` with every other argument as typed.
 #     Anything else is plain `git remote`.
 #
-#     With one name, the remote is named after the user, and `origin` alone is
-#     your own copy of the repository. REPO defaults to the project's
-#     repository name, else to the directory's name.
+#     With `USER[/REPO]` alone, the remote is named USER. `hub remote add
+#     origin` adds your own copy of the repository as `origin`. Without REPO,
+#     hub uses the project's repository name, or the directory's name when
+#     there is no project.
 #
 # OPTIONS
 #     -p
@@ -23,27 +24,28 @@
 #     Every option of `git remote add` and `git remote set-url` is accepted.
 #
 # EXAMPLES
-#     Add a contributor's fork, or your own as `origin`:
+#     Add a contributor's copy of the project, or your own as `origin`:
 #
-#         $ hub remote add jingweno
-#         > git remote add jingweno https://github.com/jingweno/REPO.git
+#         $ hub remote add alice
+#         > git remote add alice https://github.com/alice/REPO.git
 #         $ hub remote add origin
 #         > git remote add origin https://github.com/LOGIN/REPO.git
 #
 #     Name the remote yourself, or point it elsewhere later:
 #
-#         $ hub remote add upstream github/hub
-#         > git remote add upstream https://github.com/github/hub.git
-#         $ hub remote set-url -p upstream github/hub
-#         > git remote set-url upstream git@github.com:github/hub.git
+#         $ hub remote add upstream rails/rails
+#         > git remote add upstream https://github.com/rails/rails.git
+#         $ hub remote set-url -p upstream rails/rails
+#         > git remote set-url upstream git@github.com:rails/rails.git
 #
 # NOTES
-#     The URL is on the project's host, else on the default host, and follows
-#     gh's `git_protocol`.
+#     The URL is on the project's host, or on the default host when there is
+#     no project. It follows gh's `git_protocol`.
 #
-#     These are git's: URLs, a word git reads as a local path, a word git
-#     rewrites through `url.BASE.insteadOf`, `set-url --delete`, `set-url` with
-#     an old URL, and the other subcommands.
+#     hub passes the command line to git unchanged when the argument after
+#     NAME is a URL or a word that git reads as a local path, for `set-url
+#     --delete`, for `set-url` with an old URL, and for the other
+#     subcommands.
 #
 # SEE ALSO
 #     hub-fetch(1), hub-fork(1), hub-clone(1), hub(1), git-remote(1)

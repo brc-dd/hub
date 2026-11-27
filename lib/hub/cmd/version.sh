@@ -7,7 +7,9 @@
 #     hub --version [--build-options]
 #
 # DESCRIPTION
-#     Prints hub's version, then git's, then gh's when gh is installed.
+#     Prints the version of hub, then git's, then gh's when gh is installed.
+#     `hub --version` and `hub -v` mean `hub version`. With the alias, `git
+#     version` and `git --version` print the same lines.
 #
 # OPTIONS
 #     --build-options

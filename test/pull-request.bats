@@ -59,7 +59,7 @@ in_terminal() {
 }
 
 DOTFILES='pr create --repo github.com/mislav/dotfiles'
-USAGE='usage: hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [-m MESSAGE]... [-F FILE]'
+USAGE='usage: hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [(-m MESSAGE)... | -F FILE]'
 
 stub_create() { stub_gh 'pr create *' 'https://github.com/mislav/dotfiles/pull/1'; }
 

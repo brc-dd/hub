@@ -1,18 +1,18 @@
 # shellcheck shell=bash
 # NAME
-#     hub-push - Push to several remotes at once
+#     hub-push - Push to several remotes with one command
 #
 # SYNOPSIS
-#     hub push REMOTE1,REMOTE2[,...] [GIT-PUSH-ARGS...]
+#     hub push [GIT-PUSH-OPTIONS...] REMOTE1,REMOTE2[,...] [GIT-PUSH-ARGS...]
 #
 # DESCRIPTION
 #     Extends `git push`. When the repository is a comma-separated list of
 #     remotes, hub runs `git push` once per remote, in order, with the other
-#     arguments as typed. It stops at the first push that fails; the remotes
+#     arguments as typed. It stops at the first push that fails. The remotes
 #     before it keep what they got. Anything else is plain `git push`.
 #
-#     When the list is the only operand, hub pushes the current branch under
-#     its own name.
+#     When the list is the only argument that is not an option, hub pushes the
+#     current branch under its own name.
 #
 #     Every option of `git push` is accepted.
 #
@@ -30,14 +30,14 @@
 #         > git push -f staging main:release
 #
 # NOTES
-#     Every name in the list must be a remote before anything is pushed.
+#     hub checks that every name in the list is a remote before it pushes
+#     anything.
 #
-#     The current branch is not added when an option chooses the refs
-#     (`--all`, `--branches`, `--mirror`, `--tags`, `--delete`) or the remote
-#     does (`remote.NAME.push`, `remote.NAME.mirror`).
+#     hub does not add the current branch when an option chooses what to push
+#     (`--all`, `--branches`, `--mirror`, `--tags`, `--delete`), or when the
+#     remote does (`remote.NAME.push`, `remote.NAME.mirror`).
 #
-#     A remote, a path or a URL with a comma in its name is one destination,
-#     and so is a word git rewrites through `url.BASE.insteadOf`.
+#     A remote, a path or a URL with a comma in its name is one destination.
 #
 # SEE ALSO
 #     hub(1), git-push(1)

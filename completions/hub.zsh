@@ -11,28 +11,28 @@
 
 typeset -ga _hub_commands
 _hub_commands=(
-  'alias:Show how to make git run hub'
+  'alias:Show how to alias git to hub'
   'am:Apply the commits of a GitHub pull request, commit or comparison'
   'api:Make an authenticated GitHub API request'
-  'apply:Apply the changes of a GitHub pull request, commit or comparison'
+  'apply:Apply the diff of a GitHub pull request, commit or comparison'
   'browse:Open a GitHub repository in the web browser'
   'checkout:Check out a pull request by its URL'
   'cherry-pick:Cherry-pick a commit by its GitHub URL'
   'ci-status:Show the CI status of a commit'
   'clone:Clone a GitHub repository by its name'
   'compare:Open a GitHub compare page for a branch or a range'
-  'create:Create a GitHub repository for this repository'
+  'create:Create a repository on GitHub for the local one'
   'delete:Delete a repository on GitHub'
   "fetch:Fetch from other users' copies of the project"
   'fork:Fork the project on GitHub and add the fork as a remote'
   'gist:List, view and create gists'
   'help:Show the manual of a command'
-  'init:Create a repository with your GitHub repository as its origin'
+  'init:Run git init and add your GitHub repository as origin'
   'issue:List, view and create issues'
   "merge:Merge a pull request locally, as GitHub's merge button would"
   'pr:List, view and check out pull requests'
   'pull-request:Open a pull request for the current branch'
-  'push:Push to several remotes at once'
+  'push:Push to several remotes with one command'
   'release:List, view and create releases'
   'remote:Add a remote by its GitHub name'
   'submodule:Add a GitHub repository as a submodule by its name'

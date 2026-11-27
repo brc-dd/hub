@@ -6,10 +6,10 @@
 #     hub am [GIT-AM-OPTIONS...] (URL | MBOX)...
 #
 # DESCRIPTION
-#     Extends `git am`. Each GitHub URL among the operands is downloaded through
-#     gh as a patch series, and `git am` gets the file in the URL's place, so
-#     the commits keep their authors and messages. Everything else stays as
-#     typed, and without such a URL this is plain `git am`.
+#     Extends `git am`. hub downloads each GitHub URL on the command line as a
+#     series of patches, through gh, and gives `git am` the file in the URL's
+#     place. The commits keep their authors and messages. Every other
+#     argument stays as typed. Without such a URL, this is plain `git am`.
 #
 #     hub reads these URLs, with or without a `.patch` or `.diff` suffix:
 #
@@ -18,7 +18,7 @@
 #         https://github.com/OWNER/REPO/pull/N/commits/SHA
 #         https://github.com/OWNER/REPO/compare/BASE...HEAD
 #
-#     Every option of `git am` is accepted. `-3` helps when the patch does not
+#     Every option of `git am` is accepted. `-3` helps when a patch does not
 #     apply cleanly.
 #
 # EXAMPLES
@@ -26,20 +26,27 @@
 #
 #         $ hub am -3 https://github.com/cli/cli/pull/55
 #         > gh api --hostname github.com repos/cli/cli/pulls/55 \
-#             -H 'Accept: application/vnd.github.patch'
+#             -H 'Accept: application/vnd.github.patch' \
+#             --allow-escape-sequences
 #         > git am -3 TMPDIR/hub-am.XXXXXX/1.patch
 #
 # NOTES
-#     A failed download stops hub before `git am` runs. Outside a work tree hub
-#     stops before downloading. While an am session is in progress nothing is
-#     downloaded, and `git am` answers.
+#     When a download fails, hub stops before `git am` runs. Outside a work
+#     tree, hub stops before it downloads anything. While an am session is in
+#     progress, hub downloads nothing and passes the command line to git
+#     unchanged.
 #
-#     A pull request's other pages, such as `.../pull/N/files`, name the whole
-#     pull request. A page of one of its commits (`.../pull/N/files/SHA`), a
-#     two-dot comparison and any URL after `--` go to git as typed.
+#     hub removes the downloaded files when it ends. With a gh that has the
+#     option, hub adds `--allow-escape-sequences` to the download, so that
+#     escape sequences in a patch arrive unchanged.
+#
+#     A pull request's other pages, such as `.../pull/N/files`, mean the
+#     whole pull request. hub passes these to git as typed: a page of one of
+#     its commits (`.../pull/N/files/SHA`), a two-dot comparison, and any URL
+#     after `--`.
 #
 # SEE ALSO
-#     hub-apply(1), hub-cherry-pick(1), hub-merge(1), git-am(1)
+#     hub-apply(1), hub-cherry-pick(1), hub-merge(1), hub(1), git-am(1)
 
 hub_cmd_am() {
   local valued='-p -C --exclude --include --directory --whitespace --patch-format --resolvemsg'

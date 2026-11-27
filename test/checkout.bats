@@ -102,8 +102,8 @@ resets the branch to the pull request instead (run it yourself)"
   for word in -q --track --recurse-submodules=yes --no-detach -db -- --end-of-options; do
     run hub checkout "$pr" "$word"
     assert_status 1
-    assert_line_equals 0 "hub checkout: unknown option: $word (gh pr checkout takes -b BRANCH, \
---detach and --recurse-submodules only)"
+    assert_line_equals 0 "hub checkout: unknown option: $word (with a pull request, checkout \
+takes -b BRANCH, --detach and --recurse-submodules)"
     assert_line_equals 1 "$usage"
   done
   assert_gh_not_called

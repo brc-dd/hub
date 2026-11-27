@@ -6,11 +6,13 @@
 #     hub release [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-RELEASE-ARGS...]
 #
 # DESCRIPTION
-#     Runs `gh release`. The options and the output are gh's: see `gh release
-#     --help`. hub changes two things for the original hub's users: `show` is
-#     gh's `view`, and without a subcommand hub runs `list`.
+#     Runs `gh release` with your arguments. hub changes two things: `show`
+#     becomes gh's `view`, and without a subcommand hub runs `list`.
+#     Everything else is gh's: the subcommands, their options and the output.
+#     See `gh release --help`.
 #
-#     gh picks the repository: `-R`, else `GH_REPO`, else the current one.
+#     gh works on the repository that `-R` names, else on the one in
+#     `GH_REPO`, else on the current repository.
 #
 # EXAMPLES
 #     The latest releases:
@@ -24,11 +26,13 @@
 #         > gh release view v2.0.0
 #
 # NOTES
-#     `-h` or `--help` before the subcommand prints this manual; after it, gh's
-#     help.
+#     `-h` or `--help` before the subcommand prints this manual. After the
+#     subcommand, it prints gh's help.
 #
-#     Options of the original hub that differ in gh:
+#     What differs from the original hub:
 #
+#         release                       listed every release; gh stops at 30
+#                                       (-L N for more)
 #         release -d                    gh release list (drafts are listed;
 #                                       --exclude-drafts hides them)
 #         release -p                    gh release list --exclude-pre-releases
@@ -39,8 +43,19 @@
 #         release create|edit -m MSG    --title TITLE --notes TEXT
 #         release create|edit -F FILE   --notes-file FILE, with --title TITLE
 #         release create|edit -t TARGET --target TARGET (gh's -t is the title)
+#         release create -e             not supported; without --notes, gh
+#                                       asks in a terminal
 #         release create -o             gh release view TAG -w afterwards
+#         release create -c             not supported; gh prints the URL
+#         release edit TAG              opened the editor; with gh, give
+#                                       --title, --notes or --notes-file
+#         release edit -d, -p           --draft, --prerelease (gh release edit
+#                                       has no short forms)
 #         release download TAG -i GLOB  gh release download TAG -p GLOB
+#         release delete TAG            gh asks first; -y skips the question
+#
+# EXIT STATUS
+#     The status of gh. See `gh help exit-codes`.
 #
 # SEE ALSO
 #     hub(1), gh-release(1)

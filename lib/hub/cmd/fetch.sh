@@ -8,13 +8,17 @@
 #     hub fetch [GIT-FETCH-OPTIONS...] --multiple USER...
 #
 # DESCRIPTION
-#     Extends `git fetch`. When the repository is a GitHub user that is not a
-#     remote yet, hub adds that user's copy of the project as the remote USER,
-#     then runs `git fetch` with the command line as typed. Anything else is
-#     plain `git fetch`.
+#     Extends `git fetch`. When the repository argument is a GitHub user's
+#     name and no remote has that name, hub adds that user's copy of the
+#     project as the remote USER. Then it runs `git fetch` with the command
+#     line as typed. Anything else is plain `git fetch`.
+#
+#     The user's copy is the repository under USER that has the project's
+#     name, on the project's host. Without a project, hub uses the
+#     directory's name and the default host.
 #
 #     A comma-separated list, or `--multiple` with several names, fetches from
-#     all of them at once. The remotes that are missing are added first.
+#     all of them in one command. hub adds the remotes that are missing first.
 #
 #     Every option of `git fetch` is accepted.
 #
@@ -25,7 +29,7 @@
 #         > git remote add alice https://github.com/alice/REPO.git
 #         > git fetch alice
 #
-#     Fetch from two forks and from origin, pruning deleted branches:
+#     Fetch from two contributors and from origin, pruning deleted branches:
 #
 #         $ hub fetch --prune alice,bob,origin
 #         > git remote add alice https://github.com/alice/REPO.git
@@ -33,19 +37,17 @@
 #         > git fetch --multiple --prune alice bob origin
 #
 # NOTES
-#     The user's copy has the project's repository name and is on the project's
-#     host. hub asks gh whether it exists before it adds any remote, and adds
-#     the remote before git runs, with `--dry-run` too. The remote's URL
+#     hub asks gh whether the copy exists before it adds any remote. It adds
+#     the remote before git runs, even with `--dry-run`. The remote's URL
 #     follows gh's `git_protocol`.
 #
 #     Names that are remotes or remote groups already stay as they are. A name
-#     that matches a remote only when case is ignored is refused: use the
+#     that differs from a remote's name only in case is an error. Use the
 #     remote's spelling.
 #
-#     These are git's: a URL or `host:path`, an existing path, a word git
-#     rewrites through `url.BASE.insteadOf`, a line with `--all`,
-#     `--no-multiple`, `-m` or an abbreviated `--multiple`, and a line without
-#     a repository.
+#     hub passes the command line to git unchanged when it has `--all`,
+#     `--no-multiple`, `-m` or an abbreviated `--multiple`, and when it names
+#     no repository.
 #
 # SEE ALSO
 #     hub-remote(1), hub-sync(1), hub(1), git-fetch(1)

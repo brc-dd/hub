@@ -6,9 +6,11 @@
 #     hub delete [-y] [[HOST/]OWNER/]NAME
 #
 # DESCRIPTION
-#     Deletes the repository with `gh repo delete`, which first asks you to
-#     type its name. `NAME` alone is one of your own, and a repository URL
-#     works too.
+#     Deletes the repository with `gh repo delete`. gh asks you to confirm
+#     first. `NAME` alone is one of your own, and a repository URL works too.
+#
+#     You must name the repository. hub never takes it from the current
+#     directory.
 #
 #     Deleting needs the `delete_repo` scope, which gh does not ask for at
 #     login. Grant it once with `gh auth refresh -s delete_repo`.
@@ -23,13 +25,19 @@
 #         $ hub delete recipes
 #         > gh repo delete github.com/LOGIN/recipes
 #
-#     Delete an organization's repository at once:
+#     Delete an organization's repository without confirmation:
 #
 #         $ hub delete -y sinatra/recipes
 #         > gh repo delete github.com/sinatra/recipes --yes
 #
+# NOTES
+#     For a private repository that has forks, gh asks once more, even with
+#     `--yes`. Deleting such a repository deletes its forks too. gh's own
+#     option `--accept-cascading-deletion-of-private-forks` answers that
+#     question. hub does not take the option. Run `gh repo delete` for that.
+#
 # EXIT STATUS
-#     gh's.
+#     hub exits with the status of `gh repo delete`.
 #
 # SEE ALSO
 #     hub-create(1), hub(1), gh-repo-delete(1)

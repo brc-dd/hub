@@ -47,7 +47,7 @@ load test_helper
   assert_success
   assert_manual hub
   assert_line_equals 0 NAME
-  assert_line_equals 1 "    hub - Use git with GitHub's commands, on top of the GitHub CLI"
+  assert_line_equals 1 '    hub - Make git easier with GitHub'
   assert_output_lacks '/usr/bin/env'
 }
 

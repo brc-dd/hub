@@ -7,12 +7,12 @@
 #
 # DESCRIPTION
 #     Extends `git submodule`. When the repository of `submodule add` is
-#     `OWNER/REPO`, or `REPO` for one of your own, hub puts its GitHub URL in
-#     its place and runs `git submodule add` with every other argument as
-#     typed. Anything else, the other subcommands included, is plain `git
-#     submodule`.
+#     `OWNER/REPO`, or `REPO` for one of your own, hub replaces the name with
+#     the repository's GitHub URL and runs `git submodule add` with every
+#     other argument as typed. Anything else is plain `git submodule`,
+#     including the other subcommands.
 #
-#     The URL is on the default host and is https, or ssh when gh's
+#     The URL is on the default host. It is https, or ssh when gh's
 #     `git_protocol` is ssh.
 #
 # OPTIONS
@@ -24,8 +24,8 @@
 # EXAMPLES
 #     Add a library under `vendor`:
 #
-#         $ hub submodule add jingweno/gh vendor/gh
-#         > git submodule add https://github.com/jingweno/gh.git vendor/gh
+#         $ hub submodule add rtomayko/ronn vendor/ronn
+#         > git submodule add https://github.com/rtomayko/ronn.git vendor/ronn
 #
 #     Add one of your own repositories over ssh, at a branch:
 #
@@ -33,8 +33,8 @@
 #         > git submodule add -b main git@github.com:LOGIN/dotfiles.git
 #
 # NOTES
-#     git itself takes only a URL, an absolute path or a path that starts with
-#     `./` or `../` for the repository, so those stay git's.
+#     For the repository, git itself takes only a URL, an absolute path, or a
+#     path that starts with `./` or `../`. hub passes those to git unchanged.
 #
 # SEE ALSO
 #     hub-clone(1), hub-remote(1), hub(1), git-submodule(1)

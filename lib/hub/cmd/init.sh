@@ -1,20 +1,21 @@
 # shellcheck shell=bash
 # NAME
-#     hub-init - Create a repository with your GitHub repository as its origin
+#     hub-init - Run git init and add your GitHub repository as origin
 #
 # SYNOPSIS
 #     hub init -g [GIT-INIT-OPTIONS...] [DIR]
 #
 # DESCRIPTION
 #     Extends `git init`. With `-g`, hub runs `git init`, then adds the remote
-#     `origin` for `LOGIN/NAME`: your login, and the name of the directory, DIR
-#     or the current one. Without `-g` this is plain `git init`.
+#     `origin` for `LOGIN/NAME`. LOGIN is your login, and NAME is the name of
+#     the directory, DIR or the current one. Without `-g` this is plain `git
+#     init`.
 #
-#     Nothing is created on GitHub: `hub create` does that.
+#     hub creates nothing on GitHub. `hub create` does that.
 #
 # OPTIONS
 #     -g
-#         Add the remote `origin` for your GitHub repository of the
+#         Add the remote `origin` for `LOGIN/NAME`, where NAME is the
 #         directory's name.
 #
 #     Every option of `git init` is accepted.
@@ -35,8 +36,12 @@
 #
 # NOTES
 #     The repository is on the default host, and the URL follows gh's
-#     `git_protocol`. A `.git` suffix of the directory's name is dropped, and
-#     characters GitHub does not take in a name become hyphens.
+#     `git_protocol`. hub drops a `.git` suffix from the directory's name, and
+#     turns characters that GitHub does not take in a name into hyphens.
+#
+#     hub reads your login before it creates anything. In a repository that
+#     has an `origin` already, `git init` still runs, and git then refuses to
+#     add the remote.
 #
 # SEE ALSO
 #     hub-create(1), hub-remote(1), hub(1), git-init(1)

@@ -7,29 +7,36 @@
 #
 # DESCRIPTION
 #     Fetches REMOTE and every other remote that a local branch tracks, with
-#     `git fetch --prune`, then brings the local branches in line:
+#     `git fetch --prune`. Then hub goes through the local branches:
 #
-#         behind its upstream               fast-forwarded
-#         ahead of it, or diverged          left alone, with a warning
-#         upstream deleted, and merged      deleted
-#         upstream deleted, not merged      left alone, with a warning
+#         behind its upstream branch            fast-forwarded
+#         ahead of it, or diverged              left alone, with a warning
+#         upstream branch deleted, and merged   deleted
+#         upstream branch deleted, not merged   left alone, with a warning
 #
-#     REMOTE defaults to the project's remote: `upstream`, else `github`, else
-#     `origin`. The default branch follows REMOTE even when it tracks another
-#     remote, as in a clone of your fork.
+#     REMOTE defaults to the project's remote. That is the first of
+#     `upstream`, `github` and `origin` that is on GitHub, else any other
+#     remote on GitHub. Without one, name REMOTE yourself. It does not have
+#     to be on GitHub.
 #
-#     A branch counts as merged when the default branch of REMOTE contains it,
-#     or when GitHub merged a pull request from it at exactly the commit the
-#     branch is at. The second rule finds branches merged by squash or rebase;
-#     hub asks gh for it.
+#     Your local default branch is updated from the default branch of REMOTE,
+#     even when it tracks another remote. That is the case in a clone of your
+#     fork.
 #
-#     Local commits are never discarded.
+#     A branch counts as merged in two cases: the default branch of REMOTE
+#     contains it, or GitHub merged a pull request from it whose last commit
+#     is the one the branch points to. The second case covers pull requests
+#     merged by squash or rebase. hub asks gh about it.
+#
+#     hub never discards local commits.
 #
 # EXAMPLES
 #     After a pull request was merged and its branch deleted on GitHub:
 #
 #         $ hub sync
 #         > git fetch --prune --quiet -- origin
+#         > git branch -D -- fix-typo
+#         > git merge --quiet --ff-only --no-squash refs/remotes/origin/main
 #         Deleted branch fix-typo (was 5d6e7f8).
 #         Updated branch main (was 1a2b3c4).
 #
@@ -42,25 +49,40 @@
 #
 # NOTES
 #     When the branch to delete is the current one, hub first switches to the
-#     default branch. A branch with commits past its merged pull request's
-#     head stays, and without gh or its answer so does every branch that the
-#     default branch does not contain.
+#     default branch. Without a local branch of that name, the current branch
+#     stays, with a warning.
 #
-#     Never deleted: a branch whose upstream is a local branch, or is on a
-#     remote that could not be fetched. Left alone: branches without an
-#     upstream, other than the default branch; symbolic refs; and, with a
-#     warning, a branch checked out in another work tree.
+#     hub keeps a branch that has commits after the head of its merged pull
+#     request. When gh is missing or does not answer, hub keeps every branch
+#     that the default branch does not contain.
 #
-#     The default branch is read from `refs/remotes/REMOTE/HEAD`, else from gh
-#     for a GitHub remote. When neither knows it, nothing is deleted. git
-#     creates that ref on fetch from 2.48 on; `git remote set-head REMOTE
-#     --auto` creates or corrects it with any git.
+#     hub never deletes a branch whose upstream branch is a local branch, or
+#     is on a remote that could not be fetched.
+#
+#     hub leaves these alone:
+#
+#         a branch without an upstream branch, unless it is the default branch
+#         a symbolic ref
+#         a branch checked out in another work tree (with a message)
+#
+#     hub reads the default branch from `refs/remotes/REMOTE/HEAD`. When that
+#     ref is missing and REMOTE is on GitHub, hub asks gh. When neither knows
+#     the default branch, nothing is deleted. git 2.48 and later create the
+#     ref on fetch. With any version of git, `git remote set-head REMOTE
+#     --auto` creates or corrects it.
+#
+#     With `GH_REPO` set, REMOTE defaults to the remote that points to that
+#     repository.
 #
 # EXIT STATUS
-#     1 when a fetch of another tracked remote, an update or a deletion
-#     failed, or when a branch that is behind is checked out in another work
-#     tree; hub still goes through every branch. A failed fetch of REMOTE stops
-#     hub with git's status.
+#     When the fetch of REMOTE fails, hub stops with git's status.
+#
+#     Otherwise hub goes through every branch, and exits with 1 when any of
+#     these happened:
+#
+#         the fetch of another tracked remote failed
+#         an update or a deletion failed
+#         a branch that is behind is checked out in another work tree
 #
 # SEE ALSO
 #     hub-fetch(1), hub-pull-request(1), hub(1), git-fetch(1), gh-repo-sync(1)

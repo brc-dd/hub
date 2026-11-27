@@ -8,17 +8,18 @@
 #
 # DESCRIPTION
 #     Prints GitHub's combined verdict on the checks and commit statuses of
-#     COMMIT in the current project: `success`, `failure`, `error`, `pending`
-#     or `no status`. COMMIT defaults to `HEAD`.
+#     COMMIT in the project: `success`, `failure`, `error`, `pending` or `no
+#     status`. COMMIT defaults to `HEAD`.
 #
-#     git resolves COMMIT when it can: a branch, a tag, `HEAD~2`. Any other
-#     name, such as a branch that only GitHub has, goes to GitHub as typed.
+#     git resolves COMMIT when it can: a branch, a tag, `HEAD~2`. hub sends
+#     any other name to GitHub as typed. A branch that only GitHub has is one
+#     example.
 #
 # OPTIONS
 #     -v, --verbose
-#         Print the state, name and URL of every check instead, one per line:
-#         failures first, then pending ones, then the rest. At most 100 checks
-#         are listed.
+#         Print every check instead of the verdict, one per line: its state,
+#         its name and its URL, separated by tabs. Failures come first, then
+#         pending checks, then the rest. hub lists at most 100 checks.
 #
 # EXAMPLES
 #     The verdict on the current commit:
@@ -38,21 +39,23 @@
 #
 # NOTES
 #     Inside a repository, `HEAD` and its forms, such as `HEAD~2` and `@{u}`,
-#     must resolve locally: GitHub would read `HEAD` as its default branch.
+#     must resolve locally. GitHub would read `HEAD` as its default branch.
 #
 # EXIT STATUS
+#     The exit status follows the verdict, with and without `-v`.
+#
 #     0
-#         success
+#         The verdict is `success`.
 #
 #     1
-#         failure or error; also when the lookup fails or GitHub has no such
-#         commit
+#         The verdict is `failure` or `error`. hub also exits with 1 when the
+#         lookup fails, and when GitHub has no such commit.
 #
 #     2
-#         pending
+#         The verdict is `pending`.
 #
 #     3
-#         no status
+#         The commit has no status.
 #
 # SEE ALSO
 #     hub-pull-request(1), hub(1), gh-pr-checks(1)

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # NAME
-#     hub-create - Create a GitHub repository for this repository
+#     hub-create - Create a repository on GitHub for the local one
 #
 # SYNOPSIS
 #     hub create [-p | --public | --internal] [-d DESCRIPTION] [-h HOMEPAGE]
@@ -8,12 +8,13 @@
 #
 # DESCRIPTION
 #     Creates a repository on GitHub with `gh repo create`, and adds it to the
-#     local repository as the remote `origin`.
+#     local repository as the remote `origin`. When `origin` points at the new
+#     repository already, as it does after `hub init -g`, hub keeps it.
 #
-#     The new repository is private unless `--public` or `--internal` says
-#     otherwise. It is named after the project, else after the top directory,
-#     unless NAME is given, and it is yours unless `OWNER/NAME` names an
-#     organization. A repository URL works too.
+#     The new repository is private unless you pass `--public` or
+#     `--internal`. Without NAME, it is named after the project, or after the
+#     top directory when there is no project. It is yours unless `OWNER/NAME`
+#     names an organization. NAME can also be a repository URL.
 #
 # OPTIONS
 #     -p, --private
@@ -58,15 +59,29 @@
 #         > gh repo create github.com/sinatra/recipes --private
 #         > git remote add -- origin https://github.com/sinatra/recipes.git
 #
+#     After `hub init -g`, the remote is there already:
+#
+#         $ hub init -g
+#         $ hub create
+#         > gh repo create github.com/LOGIN/dotfiles --private
+#
 # NOTES
 #     The original hub created public repositories by default.
 #
-#     The name, the remote and, with `--push`, the current branch are checked
-#     before anything is created. The remote's URL follows gh's `git_protocol`.
-#     Any work tree will do, a linked one included, but not a bare repository.
+#     Before it creates anything, hub checks the name, the remote and, with
+#     `--push`, the current branch. A remote of that name that points
+#     anywhere else is an error. Name another one with `--remote-name`.
+#
+#     The repository is created on the default host, unless NAME has a host
+#     or is a URL. The URL of a new remote follows gh's `git_protocol`.
+#
+#     `hub create` runs in any work tree, including a linked one, but not in
+#     a bare repository.
 #
 # EXIT STATUS
-#     git's or gh's when one fails, else the browser's or the clipboard tool's.
+#     When git or gh fails, hub exits with its status. Otherwise, with `-o` or
+#     `-c`, hub exits with the status of the browser or of the clipboard
+#     tool.
 #
 # SEE ALSO
 #     hub-init(1), hub-delete(1), hub-fork(1), hub(1), gh-repo-create(1)

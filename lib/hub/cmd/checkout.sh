@@ -5,22 +5,22 @@
 # SYNOPSIS
 #     hub checkout [-b BRANCH] [-d] [--recurse-submodules] PULL-REQUEST-URL
 #                  [BRANCH]
-#     hub checkout GIT-CHECKOUT-ARGS...
 #
 # DESCRIPTION
 #     Extends `git checkout`. With the URL of a pull request, or of any of its
-#     pages, hub runs `gh pr checkout`, which fetches the pull request and
-#     checks it out in a local branch, named BRANCH when given. Without such a
-#     URL this is plain `git checkout`.
+#     pages, hub runs `gh pr checkout`. gh fetches the pull request and checks
+#     it out in a local branch. The branch is named BRANCH when you give one.
+#     Otherwise gh picks the name, usually that of the pull request's branch.
+#     Without such a URL, this is plain `git checkout`.
 #
 # OPTIONS
-#     Only these options go with a pull request URL:
+#     With a pull request URL, hub takes only these options:
 #
 #     -b BRANCH
-#         Name the local branch, as the BRANCH operand does.
+#         Name the local branch. The BRANCH argument does the same.
 #
 #     -d, --detach
-#         Check out the pull request's head commit without a branch.
+#         Check out the pull request's latest commit without a branch.
 #
 #     --recurse-submodules
 #         Update the submodules too.
@@ -31,22 +31,25 @@
 #         $ hub checkout https://github.com/rails/rails/pull/42 review
 #         > gh pr checkout https://github.com/rails/rails/pull/42 -b review
 #
-#     Any other line is git's:
+#     Any other command line is git's:
 #
 #         $ hub checkout main
 #         > git checkout main
 #
 # NOTES
-#     `-f` is refused with a URL: in git it discards local changes, while `gh pr
-#     checkout --force` resets the branch to the pull request. `--detach`
-#     cannot be combined with a branch name.
+#     hub refuses `-f` with a URL. In git, `-f` discards local changes. In `gh
+#     pr checkout`, `--force` resets the branch to the pull request instead.
+#     `--detach` cannot be combined with a branch name.
 #
-#     A URL after `--`, and a line with `--pathspec-from-file` or
-#     `--pathspec-file-nul`, are git's. gh runs with `GH_HOST` set to the URL's
-#     host.
+#     hub passes the command line to git unchanged when the URL comes after
+#     `--`, and when the line has `--pathspec-from-file` or
+#     `--pathspec-file-nul`.
+#
+#     gh runs with `GH_HOST` set to the URL's host.
 #
 # SEE ALSO
-#     hub-merge(1), hub-am(1), hub-pr(1), git-checkout(1), gh-pr-checkout(1)
+#     hub-merge(1), hub-am(1), hub-pr(1), hub(1), git-checkout(1),
+#     gh-pr-checkout(1)
 
 hub_cmd_checkout() {
   local word only found=0 url='' host='' detach=0 recurse=0 branch operand
@@ -76,7 +79,7 @@ hub_cmd_checkout() {
           'the pull request instead (run it yourself)'
         ;;
       -?*)
-        only='gh pr checkout takes -b BRANCH, --detach and --recurse-submodules only'
+        only='with a pull request, checkout takes -b BRANCH, --detach and --recurse-submodules'
         hub::usage_error "unknown option: $(hub::shown "$1") ($only)"
         ;;
       '') hub::die 'the branch name is empty' ;;

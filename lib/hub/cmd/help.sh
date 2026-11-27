@@ -8,16 +8,16 @@
 #     hub help GIT-HELP-ARGS...
 #
 # DESCRIPTION
-#     Without arguments, prints git's help, then the commands hub provides or
-#     extends. `hub help hub-COMMAND` prints hub's manual for a command, and
-#     `hub help hub` prints hub's own.
+#     Without arguments, prints git's help, and then the list of hub's
+#     commands. `hub help hub-COMMAND` prints hub's manual for a command, and
+#     `hub help hub` prints the manual of hub itself.
 #
 #     `hub help COMMAND` does the same for a command git does not have, such
-#     as `pull-request`. For a git command, also one that hub extends, it is
-#     `git help COMMAND`: `hub help clone` shows git's manual, and `hub help
-#     hub-clone` what hub adds to it.
+#     as `pull-request`. For a git command, including one that hub extends,
+#     it runs `git help COMMAND`. So `hub help clone` shows git's manual, and
+#     `hub help hub-clone` shows what hub adds to it.
 #
-#     Any other command line is plain `git help`.
+#     hub passes any other command line to `git help` unchanged.
 #
 # EXAMPLES
 #     The manual of one of hub's commands:
@@ -31,9 +31,14 @@
 #         $ hub help hub-fetch
 #
 # NOTES
-#     `hub COMMAND --help` prints the same manual for one of hub's commands,
-#     and git's manual for a git command. Where hub was installed with its man
-#     pages, `man hub` and `man hub-fetch` show them too.
+#     `hub COMMAND --help` prints the same manual for hub's own commands and
+#     for gh's commands. For a git command that hub extends, it shows git's
+#     manual, as `git COMMAND --help` does.
+#
+#     `hub --help` and `hub -h` mean `hub help`.
+#
+#     When hub was installed with its man pages, `man hub` and `man hub-fetch`
+#     show the manuals too.
 #
 # SEE ALSO
 #     hub(1), git-help(1)

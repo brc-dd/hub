@@ -3,20 +3,21 @@
 #     hub-pull-request - Open a pull request for the current branch
 #
 # SYNOPSIS
-#     hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [-m MESSAGE]... [-F FILE]
+#     hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [(-m MESSAGE)... | -F FILE]
 #                      [-e | --no-edit] [-r USERS] [-a USERS] [-M MILESTONE]
 #                      [-l LABELS] [--no-maintainer-edits]
 #
 # DESCRIPTION
-#     Opens a pull request with `gh pr create`, from the current branch into the
-#     project's default branch.
+#     Opens a pull request with `gh pr create`, from the current branch into
+#     the project's default branch.
 #
-#     The branch must be pushed already, unless `-p` pushes it or `-f` skips the
-#     check. hub names the head for gh: the branch, in the repository it pushes
-#     to, written `OWNER:BRANCH` when that is a fork.
+#     The branch must be pushed already, unless `-p` pushes it or `-f` skips
+#     the check. hub tells gh which branch the pull request comes from: the
+#     current branch, in the repository it is pushed to. When that repository
+#     is a fork, hub writes the branch as `OWNER:BRANCH`.
 #
-#     The first paragraph of the message is the title and the rest is the body.
-#     Without `-m`, `-F`, `-e` or `--no-edit`, gh asks for both, which needs a
+#     The first paragraph of the message is the title, and the rest is the
+#     body. Without `-m`, `-F`, `-e` or `--no-edit`, gh asks for both in the
 #     terminal.
 #
 # OPTIONS
@@ -24,24 +25,29 @@
 #         A paragraph of the message. Repeat it for more paragraphs.
 #
 #     -F, --file FILE
-#         Read the message from FILE; `-` is standard input.
+#         Read the message from FILE. `-` is standard input.
 #
 #     -e, --edit
-#         Write the message in your editor, starting from `-m` or `-F`.
+#         Write the message in your editor, starting from `-m` or `-F`. Needs
+#         a terminal.
 #
 #     --no-edit
 #         Take the message from the branch's first commit.
 #
 #     -b, --base BASE
 #         The branch to merge into: `BRANCH`, `OWNER:BRANCH` for OWNER's copy
-#         of the project, or `OWNER/REPO:BRANCH`.
+#         of the project, or `OWNER/REPO:BRANCH`. Without `-b`, gh uses the
+#         branch's `gh-merge-base` setting, or the default branch when that
+#         setting is missing.
 #
 #     -h, --head HEAD
 #         The branch with the changes, `BRANCH` or `OWNER:BRANCH`, instead of
-#         the current branch. It is not checked.
+#         the current branch. hub does not check that it is pushed. Cannot be
+#         combined with `-p`.
 #
 #     -p, --push
-#         Push the current branch first.
+#         Push the current branch first. The pushed branch becomes its
+#         upstream branch, unless it already tracks a branch of its own name.
 #
 #     -f, --force
 #         Skip the check that the current branch is pushed.
@@ -50,7 +56,8 @@
 #         Open the pull request as a draft.
 #
 #     -r, --reviewer USERS
-#         Request reviews from these users or `ORG/TEAM`s, separated by commas.
+#         Request reviews from these users or teams, separated by commas.
+#         Write a team as `ORG/TEAM`.
 #
 #     -a, --assign USERS
 #         Assign these users, separated by commas.
@@ -75,32 +82,48 @@
 #
 #         $ hub pull-request -p -m 'Fix the bug'
 #         > git push --set-upstream -- origin HEAD:refs/heads/feature
-#         > gh pr create --repo github.com/mislav/dotfiles --head feature \
+#         > gh pr create --repo github.com/LOGIN/dotfiles --head feature \
 #             --title 'Fix the bug' --body ''
 #
 #     From your fork into another branch, with a message from a file:
 #
 #         $ hub pull-request -b develop -F message.md -r bob
 #         > gh pr create --repo github.com/rails/rails --base develop \
-#             --head mislav:feature --title TITLE --body BODY --reviewer bob
+#             --head LOGIN:feature --title TITLE --body BODY --reviewer bob
 #
-#     With explicit base and head:
+#     From one branch of the project into another, whatever is checked out:
 #
-#         $ hub pull-request -b rails:main -h mislav:feature -m 'Fix the bug'
+#         $ hub pull-request -b stable -h main -m 'Release 2.0'
+#         > gh pr create --repo github.com/rails/rails --base stable \
+#             --head main --title 'Release 2.0' --body ''
 #
 # NOTES
-#     Where a branch pushes is described in hub(1). When hub cannot tell, name
-#     the head with `-h`.
+#     hub(1) lists how hub finds the remote that a branch is pushed to. When
+#     hub cannot tell, name the branch with `-h`.
 #
-#     Without `-b`, gh picks the base: the branch's `gh-merge-base` setting,
-#     else the default branch. `-p` cannot be combined with `-h`, and `-e`
-#     needs a terminal.
+#     gh can ask for the message, and `-e` can open your editor, only in a
+#     terminal with gh's prompts on. Otherwise hub stops and asks for `-m` or
+#     `-F`. The prompts are off when `GH_PROMPT_DISABLED` is set, or when gh's
+#     `prompt` setting is `disabled`.
 #
-#     The original hub's `-i ISSUE` is not supported: mention the issue in the
-#     message instead.
+#     `-m` and `-F` cannot be combined. `--no-edit` cannot be combined with
+#     `-m`, `-F`, `-e` or `-h`. `-h` is `--head` here, so only `--help` prints
+#     this manual.
+#
+#     `-p` leaves the upstream branch as it is when that branch is on another
+#     remote and `branch.NAME.pushRemote` or `remote.pushDefault` names the
+#     remote to push to.
+#
+#     gh does not take an organization as the OWNER of `--head OWNER:BRANCH`.
+#     A branch that is pushed to an organization's fork cannot become a pull
+#     request this way. `gh pr create --help` has the details.
+#
+#     The original hub's `-i ISSUE` is not supported. Mention the issue in
+#     the message instead, as in "Closes #123".
 #
 # EXIT STATUS
-#     git's or gh's when one fails, else the browser's or the clipboard tool's.
+#     The status of git or gh when one of them fails. Otherwise, with `-o` or
+#     `-c`, the status of the browser or of the clipboard tool.
 #
 # SEE ALSO
 #     hub-pr(1), hub-compare(1), hub-ci-status(1), hub(1), gh-pr-create(1)

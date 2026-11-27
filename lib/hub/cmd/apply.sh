@@ -1,15 +1,16 @@
 # shellcheck shell=bash
 # NAME
-#     hub-apply - Apply the changes of a GitHub pull request, commit or comparison
+#     hub-apply - Apply the diff of a GitHub pull request, commit or comparison
 #
 # SYNOPSIS
 #     hub apply [GIT-APPLY-OPTIONS...] (URL | PATCH)...
 #
 # DESCRIPTION
-#     Extends `git apply`. Each GitHub URL among the operands is downloaded
-#     through gh as one diff, and `git apply` gets the file in the URL's place.
-#     Nothing is committed: `hub am` makes commits. Everything else stays as
-#     typed, and without such a URL this is plain `git apply`.
+#     Extends `git apply`. hub downloads each GitHub URL on the command line
+#     as one diff, through gh, and gives `git apply` the file in the URL's
+#     place. `git apply` changes files and commits nothing. To get the
+#     commits, use `hub am`. Every other argument stays as typed. Without
+#     such a URL, this is plain `git apply`.
 #
 #     hub reads these URLs, with or without a `.patch` or `.diff` suffix:
 #
@@ -25,7 +26,8 @@
 #
 #         $ hub apply https://github.com/cli/cli/pull/55
 #         > gh api --hostname github.com repos/cli/cli/pulls/55 \
-#             -H 'Accept: application/vnd.github.diff'
+#             -H 'Accept: application/vnd.github.diff' \
+#             --allow-escape-sequences
 #         > git apply TMPDIR/hub-apply.XXXXXX/1.diff
 #
 #     Stage them too:
@@ -33,14 +35,19 @@
 #         $ hub apply --index https://github.com/cli/cli/pull/55
 #
 # NOTES
-#     A failed download stops hub before `git apply` runs.
+#     When a download fails, hub stops before `git apply` runs.
 #
-#     A pull request's other pages, such as `.../pull/N/files`, name the whole
-#     pull request. A page of one of its commits (`.../pull/N/files/SHA`), a
-#     two-dot comparison and any URL after `--` go to git as typed.
+#     hub removes the downloaded files when it ends. With a gh that has the
+#     option, hub adds `--allow-escape-sequences` to the download, so that
+#     escape sequences in a diff arrive unchanged.
+#
+#     A pull request's other pages, such as `.../pull/N/files`, mean the
+#     whole pull request. hub passes these to git as typed: a page of one of
+#     its commits (`.../pull/N/files/SHA`), a two-dot comparison, and any URL
+#     after `--`.
 #
 # SEE ALSO
-#     hub-am(1), hub-cherry-pick(1), git-apply(1)
+#     hub-am(1), hub-cherry-pick(1), hub(1), git-apply(1)
 
 hub_cmd_apply() {
   local valued='-p -C --exclude --include --directory --whitespace --build-fake-ancestor'

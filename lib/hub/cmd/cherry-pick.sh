@@ -7,10 +7,10 @@
 #                     (COMMIT-URL | USER@SHA | COMMIT)...
 #
 # DESCRIPTION
-#     Extends `git cherry-pick`. For each commit URL among the operands, hub
-#     fetches the commit from its repository and gives `git cherry-pick` its
-#     full id in the URL's place. Everything else stays as typed, and without
-#     such a URL or word this is plain `git cherry-pick`.
+#     Extends `git cherry-pick`. hub fetches each commit that you name by URL
+#     or as `USER@SHA`, and gives `git cherry-pick` the commit's full id in
+#     its place. Everything else stays as typed. Without a URL or `USER@SHA`,
+#     this is plain `git cherry-pick`.
 #
 #     hub reads these forms:
 #
@@ -18,8 +18,8 @@
 #         https://github.com/OWNER/REPO/pull/N/commits/SHA
 #         USER@SHA
 #
-#     `USER@SHA`, with 7 to 40 hex digits, is the commit SHA in USER's copy of
-#     the current project.
+#     `USER@SHA` is the commit SHA in USER's copy of the project. SHA has 7 to
+#     40 hex digits.
 #
 #     Every option of `git cherry-pick` is accepted.
 #
@@ -33,21 +33,22 @@
 #             https://github.com/jingweno/gh.git FULL-SHA
 #         > git cherry-pick FULL-SHA
 #
-#     The same, in a clone of any copy of gh:
+#     The same, in a clone of the project or of any copy of it:
 #
 #         $ hub cherry-pick jingweno@a319d88
 #
 # NOTES
-#     The commit is fetched through a remote that points at its repository, else
-#     from the repository's URL, without tags and without changing any ref,
-#     `FETCH_HEAD` included. No remote is added. A short id is expanded
-#     through gh's API.
+#     hub fetches the commit through a remote that points at its repository,
+#     or from the repository's URL when there is no such remote. The fetch
+#     brings no tags and changes no ref, not even `FETCH_HEAD`. No remote is
+#     added. hub expands a short id through gh's API.
 #
-#     A `USER@SHA` word that git reads as a commit of this repository, such as
-#     a branch of that name, is git's. SHA-256 commit ids are not supported.
+#     hub leaves a `USER@SHA` word to git when git reads it as a commit of
+#     this repository. A branch of that name is one example. SHA-256 commit
+#     ids are not supported.
 #
 # SEE ALSO
-#     hub-am(1), hub-merge(1), git-cherry-pick(1)
+#     hub-am(1), hub-merge(1), hub(1), git-cherry-pick(1)
 
 hub_cmd_cherry_pick() {
   local valued='-m --mainline --strategy -X --strategy-option --cleanup --empty'

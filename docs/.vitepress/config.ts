@@ -52,7 +52,7 @@ function reference(): DefaultTheme.SidebarItem[] {
 export default defineConfig({
   lang: 'en-US',
   title: 'hub',
-  description: "Use git with GitHub's commands: the original hub's commands on top of the GitHub CLI.",
+  description: 'Make git easier with GitHub: the commands of the original hub, on top of the GitHub CLI.',
   base: '/hub/',
   cleanUrls: true,
   // Research notes that are not part of the repository may sit beside the pages.

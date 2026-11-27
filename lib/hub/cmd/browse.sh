@@ -6,27 +6,28 @@
 #     hub browse [-u] [-c] [[[HOST/]OWNER/]REPO | --] [SUBPAGE]
 #
 # DESCRIPTION
-#     Opens `https://HOST/OWNER/REPO/SUBPAGE`. Without a repository, or with
-#     `--` in its place, the repository is the current project. `REPO` alone is
-#     one of your own, and a repository URL works too.
+#     Opens `https://HOST/OWNER/REPO/SUBPAGE`. Without a repository, hub opens
+#     the project. To give a SUBPAGE for the project, write `--` where the
+#     repository would go: `hub browse -- issues`. `REPO` alone is one of your
+#     own, and a repository URL works too.
 #
 #     SUBPAGE is added to the URL as typed: `issues`, `pulls`, `wiki`,
 #     `commits`, `settings`, `actions`, `pull/42` and so on.
 #
-#     On a branch other than the default one, the current project's front page
-#     and its `commits` page open at that branch, in the repository the branch
-#     pushes to, once the branch is pushed.
+#     When you are on a branch other than the default one, and the branch is
+#     pushed, the project's front page and its `commits` page open at that
+#     branch. They open in the repository the branch is pushed to.
 #
 # OPTIONS
 #     -u, --url
 #         Print the URL instead of opening it.
 #
 #     -c, --copy
-#         Copy the URL to the clipboard instead of opening it. With `-u`, print
-#         and copy.
+#         Copy the URL to the clipboard instead of opening it. With `-u`, hub
+#         prints and copies it.
 #
 # EXAMPLES
-#     Open the current project, or its issues:
+#     Open the project, or its issues:
 #
 #         $ hub browse
 #         > open https://github.com/mislav/dotfiles
@@ -41,15 +42,19 @@
 #         https://github.com/cli/cli/releases
 #
 # NOTES
-#     The default branch is read from `refs/remotes/REMOTE/HEAD` of the
-#     project's remote. Without that ref, every pushed branch counts as another
-#     branch.
+#     Without `--`, the first argument is a repository. `hub browse issues`
+#     opens your repository `issues`, not the project's issues.
 #
-#     With `GH_REPO` set, the branch is not looked at. `tree` alone as SUBPAGE
-#     is the front page.
+#     hub reads the default branch from `refs/remotes/REMOTE/HEAD` of the
+#     project's remote. Without that ref, hub treats every pushed branch as a
+#     branch other than the default one.
+#
+#     With `GH_REPO` set, hub ignores the current branch. A SUBPAGE of just
+#     `tree` opens the front page.
 #
 # EXIT STATUS
-#     The browser's or the clipboard tool's.
+#     hub exits with the status of the browser, or with the status of the
+#     clipboard tool when you pass `-c`. With `-u` alone, the status is 0.
 #
 # SEE ALSO
 #     hub-compare(1), hub(1), gh-browse(1)

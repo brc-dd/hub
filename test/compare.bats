@@ -119,7 +119,7 @@ $page/feature"
     run hub compare "$range"
     assert_status 1
     assert_line_equals 0 "hub compare: not a range: $range"
-    assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+    assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [[USER] END]'
   done
   assert_equals "$(opened)" ''
 }
@@ -129,7 +129,7 @@ $page/feature"
   run hub compare -b develop a..b
   assert_status 1
   assert_line_equals 0 'hub compare: use either -b BASE or a range, not both: a..b'
-  assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+  assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [[USER] END]'
   run hub compare -b develop a...b
   assert_status 1
   assert_line_equals 0 'hub compare: use either -b BASE or a range, not both: a...b'
@@ -141,10 +141,10 @@ $page/feature"
   assert_line_equals 0 'hub compare: use either -b BASE or a range, not both: a...b'
   run hub compare alice/dotfiles a..b
   assert_status 1
-  assert_line_equals 0 'hub compare: not an owner: alice/dotfiles'
+  assert_line_equals 0 'hub compare: not a user: alice/dotfiles'
   run hub compare x.y a..b
   assert_status 1
-  assert_line_equals 0 'hub compare: not an owner: x.y'
+  assert_line_equals 0 'hub compare: not a user: x.y'
   run hub compare alice a..b c
   assert_status 1
   assert_line_equals 0 'hub compare: unexpected argument: c'
@@ -380,10 +380,10 @@ $page/feature"
   make_repo work origin=https://github.com/mislav/dotfiles.git
   run hub compare '' v1..v2
   assert_status 1
-  assert_line_equals 0 "hub compare: not an owner: ''"
+  assert_line_equals 0 "hub compare: not a user: ''"
   run hub compare $'al\nice' v1..v2
   assert_status 1
-  assert_line_equals 0 "hub compare: not an owner: \$'al\\nice'"
+  assert_line_equals 0 "hub compare: not a user: \$'al\\nice'"
   run hub compare -b $'x\n..y'
   assert_status 1
   assert_line_equals 0 "hub compare: use either -b BASE or a range, not both: \$'x\\n..y'"
@@ -393,6 +393,6 @@ $page/feature"
   run hub compare $'a\n..'
   assert_status 1
   assert_line_equals 0 "hub compare: not a range: \$'a\\n..'"
-  assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+  assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [[USER] END]'
   assert_equals "$(opened)" ''
 }

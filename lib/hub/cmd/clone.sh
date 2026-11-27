@@ -7,12 +7,12 @@
 #
 # DESCRIPTION
 #     Extends `git clone`. When the repository is `OWNER/REPO`, or `REPO` for
-#     one of your own, hub puts its GitHub URL in its place and runs `git
-#     clone` with every other argument as typed. `REPO.wiki` is the
-#     repository's wiki. Anything else is plain `git clone`.
+#     one of your own, hub replaces the name with the repository's GitHub URL
+#     and runs `git clone` with every other argument as typed. `REPO.wiki` is
+#     the repository's wiki. Anything else is plain `git clone`.
 #
-#     The URL is on the default host and is https, or ssh when gh's
-#     `git_protocol` is ssh (`gh config set git_protocol ssh`).
+#     The URL is on the default host. It is https, or ssh when gh's
+#     `git_protocol` is ssh. hub(1) describes both.
 #
 # OPTIONS
 #     -p
@@ -32,13 +32,16 @@
 #         > git clone git@github.com:LOGIN/dotfiles.git --depth 1
 #
 # NOTES
-#     hub asks gh only for your login, and only for `REPO` alone. Nothing is
-#     looked up on GitHub.
+#     hub does not check that the repository exists. It asks gh for the
+#     `git_protocol` setting, unless you pass `-p`, and for your login when
+#     the name is `REPO` alone.
 #
-#     A URL, a path, `HOST/OWNER/REPO`, and a name git reads as a local
-#     repository (an existing path, `NAME.git` holding a repository, a
-#     `NAME.bundle` file) stay git's. Write `./NAME` to clone a local
-#     repository named like a GitHub one.
+#     A name that git reads as a local repository stays a path: an existing
+#     path, `NAME.git` that holds a repository, or a `NAME.bundle` file. So
+#     does `HOST/OWNER/REPO`. To clone your GitHub repository when a path of
+#     its name exists here, write `LOGIN/NAME`.
+#
+#     With a URL, `-p` has no effect.
 #
 # SEE ALSO
 #     hub-fork(1), hub-remote(1), hub(1), git-clone(1)

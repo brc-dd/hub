@@ -1,20 +1,21 @@
 # shellcheck shell=bash
 # NAME
-#     hub-alias - Show how to make git run hub
+#     hub-alias - Show how to alias git to hub
 #
 # SYNOPSIS
 #     hub alias [-s] [SHELL]
 #
 # DESCRIPTION
-#     Prints the line that makes your interactive shell run hub for git, and the
-#     startup file it goes in. Nothing is written anywhere.
+#     Prints the line that makes your interactive shell run hub when you type
+#     `git`, and the startup file to put it in. hub writes nothing itself.
 #
 #     SHELL is `bash`, `zsh`, `sh`, `ksh`, `dash`, `fish`, `csh` or `tcsh`. The
 #     default is the name of `$SHELL`.
 #
-#     git ignores a git alias that hides one of its own commands, so a shell
+#     git ignores a git alias that has the name of a git command, so a shell
 #     alias is how hub sees `git clone`. The alias exists only in interactive
-#     shells: scripts keep running plain git.
+#     shells, and scripts keep running plain git. csh and tcsh are the
+#     exception: they read their startup file for scripts too.
 #
 # OPTIONS
 #     -s
@@ -31,6 +32,14 @@
 #
 #         $ hub alias -s zsh
 #         alias git=hub
+#
+# NOTES
+#     bash reads `~/.bashrc` in an interactive shell that is not a login
+#     shell. A terminal on macOS starts a login shell, which reads
+#     `~/.bash_profile` instead.
+#
+#     The line for fish starts with `status is-interactive`, because fish
+#     reads its startup file for scripts too.
 #
 # SEE ALSO
 #     hub(1)

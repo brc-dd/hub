@@ -3,29 +3,35 @@
 #     hub-compare - Open a GitHub compare page for a branch or a range
 #
 # SYNOPSIS
-#     hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]
+#     hub compare [-u] [-c] [-b BASE] [[USER] END]
+#     hub compare [-u] [-c] [USER] START...END
 #
 # DESCRIPTION
-#     Opens `https://HOST/OWNER/REPO/compare/RANGE` for the current project, or
-#     for OWNER's copy of it.
+#     Opens a compare page of the project on GitHub. With USER, the page is in
+#     USER's copy of the project.
 #
-#     Without a range, the page compares the current branch with the default
-#     branch, or with BASE. The branch must be pushed; it is written
-#     `FORKOWNER:BRANCH` when it is pushed to a fork.
+#     Without END or a range, the page compares the current branch with the
+#     default branch, or with BASE. The branch must be pushed. When it is
+#     pushed to a fork, hub writes it as `OWNER:BRANCH`.
 #
-#     A two-dot range, `START..END`, becomes `START...END`: on GitHub the three
-#     dots show the commits END adds, as git's two dots do.
+#     END is a branch, a tag or a commit to compare instead of the current
+#     branch.
+#
+#     `START...END` is a range. hub turns a two-dot range, `START..END`, into
+#     `START...END`. On GitHub, three dots show the commits that END adds,
+#     which is what two dots show in git.
 #
 # OPTIONS
 #     -b, --base BASE
-#         Compare END, or the current branch, with BASE.
+#         Compare END, or the current branch, with BASE instead of the default
+#         branch.
 #
 #     -u, --url
 #         Print the URL instead of opening it.
 #
 #     -c, --copy
-#         Copy the URL to the clipboard instead of opening it. With `-u`, print
-#         and copy.
+#         Copy the URL to the clipboard instead of opening it. With `-u`, hub
+#         prints and copies it.
 #
 # EXAMPLES
 #     Compare the current branch with the default branch, or with `develop`:
@@ -46,11 +52,16 @@
 #         https://github.com/jingweno/dotfiles/compare/feature
 #
 # NOTES
-#     START and END are both needed in a range, and `-b` cannot be combined
-#     with one.
+#     A single argument is always END or a range. To name USER, put END or a
+#     range after it. A range needs both START and END, and `-b` cannot be
+#     combined with a range.
+#
+#     hub does not check which branch you are on. On the default branch, the
+#     page has nothing to compare.
 #
 # EXIT STATUS
-#     The browser's or the clipboard tool's.
+#     hub exits with the status of the browser, or with the status of the
+#     clipboard tool when you pass `-c`. With `-u` alone, the status is 0.
 #
 # SEE ALSO
 #     hub-browse(1), hub-pull-request(1), hub(1)
@@ -85,7 +96,7 @@ hub_cmd_compare() {
   esac
   # The owner becomes a path segment of the URL.
   if ((${#operands[@]} == 2)) && ! hub::is_owner "$owner"; then
-    hub::usage_error "not an owner: $(hub::shown "$owner")"
+    hub::usage_error "not a user: $(hub::shown "$owner")"
   fi
   if ((${#operands[@]})) && [[ -z $range ]]; then hub::usage_error 'empty range'; fi
   if [[ $base == *..* ]]; then
