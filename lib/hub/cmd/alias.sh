@@ -1,19 +1,39 @@
 # shellcheck shell=bash
-# Summary: Show how to make git run hub.
-# Usage: hub alias [-s] [SHELL]
+# NAME
+#     hub-alias - Show how to make git run hub
 #
-# hub's own command: these are all of its options. Prints the line that makes the interactive
-# shell run hub for git, and the startup file it goes in. SHELL defaults to the name of $SHELL:
-# bash, zsh, sh, ksh, dash, fish, csh or tcsh. Nothing is written anywhere.
+# SYNOPSIS
+#     hub alias [-s] [SHELL]
 #
-# Options:
-#   -s   Print only the alias, for eval.
+# DESCRIPTION
+#     Prints the line that makes your interactive shell run hub for git, and the
+#     startup file it goes in. Nothing is written anywhere.
 #
-#   $ hub alias zsh
-#   # Add this line to ~/.zshrc, after the lines that set up PATH:
-#   eval "$(hub alias -s zsh)"
-#   $ hub alias -s zsh
-#   alias git=hub
+#     SHELL is `bash`, `zsh`, `sh`, `ksh`, `dash`, `fish`, `csh` or `tcsh`. The
+#     default is the name of `$SHELL`.
+#
+#     git ignores a git alias that hides one of its own commands, so a shell
+#     alias is how hub sees `git clone`. The alias exists only in interactive
+#     shells: scripts keep running plain git.
+#
+# OPTIONS
+#     -s
+#         Print only the alias, for `eval`.
+#
+# EXAMPLES
+#     The instructions for your shell:
+#
+#         $ hub alias
+#         # Add this line to ~/.zshrc, after the lines that set up PATH:
+#         eval "$(hub alias -s zsh)"
+#
+#     The alias itself:
+#
+#         $ hub alias -s zsh
+#         alias git=hub
+#
+# SEE ALSO
+#     hub(1)
 
 hub_cmd_alias() {
   local script=0 rc alias='alias git=hub' line

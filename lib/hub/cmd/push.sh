@@ -1,25 +1,46 @@
 # shellcheck shell=bash
-# Summary: Push to several remotes at once.
-# Usage: hub push REMOTE1,REMOTE2[,...] [GIT-PUSH-ARGS...]
+# NAME
+#     hub-push - Push to several remotes at once
 #
-# A git command hub extends: git push's options apply. When the repository operand is a
-# comma-separated list of remotes, hub runs git push once per remote, in order, with that remote
-# in the list's place, and stops at the first push that fails; earlier remotes keep what they
-# got. Every name in the list must be a remote before anything is pushed. When the list is the
-# only operand, hub pushes the current branch under its own name (HEAD), unless an option
-# chooses the refs itself (--all, --branches, --mirror, --tags, --delete) or the remote does
-# (remote.NAME.push or remote.NAME.mirror). A remote, path or URL whose name contains a comma
-# is one destination, and so is a word git rewrites through url.BASE.insteadOf (pushInsteadOf
-# is not read); anything else is plain git push.
+# SYNOPSIS
+#     hub push REMOTE1,REMOTE2[,...] [GIT-PUSH-ARGS...]
 #
-#   $ hub push origin,staging
-#   > git push origin HEAD
-#   > git push staging HEAD
-#   $ hub push -f origin,staging main:release
-#   > git push -f origin main:release
-#   > git push -f staging main:release
+# DESCRIPTION
+#     Extends `git push`. When the repository is a comma-separated list of
+#     remotes, hub runs `git push` once per remote, in order, with the other
+#     arguments as typed. It stops at the first push that fails; the remotes
+#     before it keep what they got. Anything else is plain `git push`.
 #
-# git's own manual: git push --help
+#     When the list is the only operand, hub pushes the current branch under
+#     its own name.
+#
+#     Every option of `git push` is accepted.
+#
+# EXAMPLES
+#     Push the current branch to two remotes:
+#
+#         $ hub push origin,staging
+#         > git push origin HEAD
+#         > git push staging HEAD
+#
+#     Force-push a branch under another name:
+#
+#         $ hub push -f origin,staging main:release
+#         > git push -f origin main:release
+#         > git push -f staging main:release
+#
+# NOTES
+#     Every name in the list must be a remote before anything is pushed.
+#
+#     The current branch is not added when an option chooses the refs
+#     (`--all`, `--branches`, `--mirror`, `--tags`, `--delete`) or the remote
+#     does (`remote.NAME.push`, `remote.NAME.mirror`).
+#
+#     A remote, a path or a URL with a comma in its name is one destination,
+#     and so is a word git rewrites through `url.BASE.insteadOf`.
+#
+# SEE ALSO
+#     hub(1), git-push(1)
 
 hub_cmd_push() {
   local valued='-o --push-option --repo --receive-pack --exec --recurse-submodules'

@@ -1,5 +1,8 @@
 .DS_Store
 *.log
 /tmp/
+/share/
 /docs/research/
-/site/
+/docs/node_modules/
+/docs/.vitepress/dist/
+/docs/.vitepress/cache/

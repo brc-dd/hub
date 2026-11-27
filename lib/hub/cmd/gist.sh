@@ -1,26 +1,48 @@
 # shellcheck shell=bash
-# Summary: List, view, create and edit gists (gh gist).
-# Usage: hub gist [SUBCOMMAND] [GH-GIST-ARGS...]
+# NAME
+#     hub-gist - List, view and create gists
 #
-# gh's command: gh gist's options and output. hub renames one subcommand and fills in a missing
-# one, then hands every argument to gh gist in its place: show is view, and no subcommand (none,
-# or an option first) is list. -h or --help before the subcommand prints this manual; after it,
-# gh's help. gh gist has no -R: hub skips -R VALUE before the subcommand, as for pr, and gh then
-# refuses it. gh picks the host, also for a gist URL: GH_HOST, else the one host it is logged in
-# to, else github.com; hub 2.x's GITHUB_HOST reaches gh as GH_HOST when GH_HOST is not set.
+# SYNOPSIS
+#     hub gist [SUBCOMMAND] [GH-GIST-ARGS...]
 #
-# hub 2.x's options in gh's spelling:
-#   gist create --public FILE...    gh gist create --public FILE... (-p is --public too)
-#   gist create                     gh gist create reads standard input without FILEs
-#   gist create -o                  gh gist create -w
-#   gist create -c                  not supported; gh prints the URL: pipe it to pbcopy
-#   gist show ID                    gh gist view ID --raw (gh gist clone ID keeps exact bytes)
-#   gist show ID FILE               gh gist view ID --raw -f FILE
+# DESCRIPTION
+#     Runs `gh gist`. The options and the output are gh's: see `gh gist --help`.
+#     hub changes two things for the original hub's users: `show` is gh's
+#     `view`, and without a subcommand hub runs `list`.
 #
-#   $ hub gist -L 5
-#   > gh gist list -L 5
-#   $ hub gist show 8f3c4e2 --raw -f notes.md
-#   > gh gist view 8f3c4e2 --raw -f notes.md
+# EXAMPLES
+#     Your latest gists:
+#
+#         $ hub gist -L 5
+#         > gh gist list -L 5
+#
+#     Print a file of a gist:
+#
+#         $ hub gist show 8f3c4e2 --raw -f notes.md
+#         > gh gist view 8f3c4e2 --raw -f notes.md
+#
+#     Share a log:
+#
+#         $ hub gist create build.log
+#         > gh gist create build.log
+#
+# NOTES
+#     `-h` or `--help` before the subcommand prints this manual; after it, gh's
+#     help. gh picks the host: `GH_HOST`, else the one host it is logged in to,
+#     else github.com.
+#
+#     Options of the original hub that differ in gh:
+#
+#         gist create --public FILE   the same; -p is --public too
+#         gist create                 the same: without FILEs, gh reads
+#                                     standard input
+#         gist create -o              gh gist create -w
+#         gist create -c              not supported; gh prints the URL
+#         gist show ID                gh gist view ID --raw
+#         gist show ID FILE           gh gist view ID --raw -f FILE
+#
+# SEE ALSO
+#     hub(1), gh-gist(1)
 
 hub_cmd_gist() {
   hub::gh_subcommand "$@" || hub::usage

@@ -1,21 +1,38 @@
 # shellcheck shell=bash
-# Summary: Delete a repository on GitHub.
-# Usage: hub delete [-y] [[HOST/]OWNER/]NAME
+# NAME
+#     hub-delete - Delete a repository on GitHub
 #
-# hub's own command: these are all of its options. Deletes the repository with gh repo delete,
-# which asks you to type its name first unless -y is given. A bare NAME is yours: your login on
-# the default host. NAME may also be a repository URL. Deleting needs the delete_repo scope;
-# grant it once with gh auth refresh -s delete_repo.
+# SYNOPSIS
+#     hub delete [-y] [[HOST/]OWNER/]NAME
 #
-# Options:
-#   -y, --yes   Delete without asking for confirmation.
+# DESCRIPTION
+#     Deletes the repository with `gh repo delete`, which first asks you to
+#     type its name. `NAME` alone is one of your own, and a repository URL
+#     works too.
 #
-# Exit status: gh's.
+#     Deleting needs the `delete_repo` scope, which gh does not ask for at
+#     login. Grant it once with `gh auth refresh -s delete_repo`.
 #
-#   $ hub delete -y dotfiles
-#   > gh repo delete github.com/mislav/dotfiles --yes
-#   $ hub delete octo-org/old-site
-#   > gh repo delete github.com/octo-org/old-site
+# OPTIONS
+#     -y, --yes
+#         Delete without asking for confirmation.
+#
+# EXAMPLES
+#     Delete one of your own repositories, after a confirmation:
+#
+#         $ hub delete recipes
+#         > gh repo delete github.com/LOGIN/recipes
+#
+#     Delete an organization's repository at once:
+#
+#         $ hub delete -y sinatra/recipes
+#         > gh repo delete github.com/sinatra/recipes --yes
+#
+# EXIT STATUS
+#     gh's.
+#
+# SEE ALSO
+#     hub-create(1), hub(1), gh-repo-delete(1)
 
 hub_cmd_delete() {
   local host owner='' repo=''

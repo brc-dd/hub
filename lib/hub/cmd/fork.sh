@@ -1,39 +1,68 @@
 # shellcheck shell=bash
-# Summary: Fork the project on GitHub and add the fork as a remote.
-# Usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]
-#                 [--default-branch-only] [ORG]
+# NAME
+#     hub-fork - Fork the project on GitHub and add the fork as a remote
 #
-# hub's own command: these are all of its options. Forks the current project (GH_REPO, else the
-# first GitHub remote among upstream, github, origin and the rest) under your account, or under
-# the organization ORG, with GitHub's fork API through gh api, and adds the fork GitHub answers
-# with as the remote NAME: --remote-name, else ORG, else your login. The remote name must be
-# valid and free before gh runs, with two exceptions: a remote that points at the fork already
-# is kept, and with --remote-name origin an origin that points elsewhere is first renamed to
-# upstream, which must be free. A fork that already exists is reused under its own name, even
-# with --fork-name. The remote's URL follows gh's git_protocol for the host. Nothing is fetched:
-# run git fetch NAME once GitHub has made the fork.
+# SYNOPSIS
+#     hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]
+#              [--default-branch-only] [ORG]
 #
-# --no-remote only forks and prints the fork's OWNER/NAME; it works outside a repository when
-# GH_REPO names the project.
+# DESCRIPTION
+#     Forks the current project under your account, or under the organization
+#     ORG, and adds the fork as a remote named after you, or after ORG.
 #
-# Options:
-#   --no-remote             Fork without adding a remote.
-#   --remote-name NAME      Name the new remote NAME.
-#   --org ORG               Fork into the organization ORG; an ORG operand means the same.
-#   --fork-name NAME        Name the fork NAME on GitHub.
-#   --default-branch-only   Copy only the default branch into the fork.
+#     A fork that exists already is reused, so `hub fork` also adds the remote
+#     for your fork in a fresh clone of the project. Nothing is fetched: run
+#     `git fetch NAME` once GitHub has made the fork.
 #
-#   $ hub fork
-#   > gh api --hostname github.com --method POST repos/dotcom/dotfiles/forks --jq .full_name
-#   > git remote add -- mislav https://github.com/mislav/dotfiles.git
-#   new remote: mislav
-#   $ hub fork --remote-name origin
-#   > gh api --hostname github.com --method POST repos/dotcom/dotfiles/forks --jq .full_name
-#   > git remote rename origin upstream
-#   > git remote add -- origin https://github.com/mislav/dotfiles.git
-#   $ hub fork --no-remote acme
-#   > gh api --hostname github.com --method POST repos/dotcom/dotfiles/forks \
-#   >   -f organization=acme --jq .full_name
+# OPTIONS
+#     --no-remote
+#         Fork without adding a remote, and print the fork's `OWNER/NAME`.
+#
+#     --remote-name NAME
+#         Name the remote NAME. With `origin`, a remote `origin` that points
+#         elsewhere is first renamed to `upstream`, GitHub's own layout for a
+#         fork.
+#
+#     --org ORG
+#         Fork into the organization ORG. An ORG operand means the same.
+#
+#     --fork-name NAME
+#         Name the fork NAME on GitHub.
+#
+#     --default-branch-only
+#         Copy only the default branch into the fork.
+#
+# EXAMPLES
+#     Fork the project you cloned, and push a branch to your fork:
+#
+#         $ hub fork
+#         > gh api --hostname github.com --method POST \
+#             repos/dotcom/dotfiles/forks --jq .full_name
+#         > git remote add -- mislav https://github.com/mislav/dotfiles.git
+#         new remote: mislav
+#         $ git push -u mislav feature
+#
+#     Make your fork `origin`, and the project `upstream`:
+#
+#         $ hub fork --remote-name origin
+#         > gh api --hostname github.com --method POST \
+#             repos/dotcom/dotfiles/forks --jq .full_name
+#         > git remote rename origin upstream
+#         > git remote add -- origin https://github.com/mislav/dotfiles.git
+#         renamed remote: origin to upstream
+#         new remote: origin
+#
+# NOTES
+#     The remote name must be valid and free before anything is forked. A
+#     remote that points at the fork already is kept, and hub prints `existing
+#     remote: NAME`. With `--remote-name origin`, `upstream` must be free.
+#
+#     An existing fork keeps its own name, even with `--fork-name`. The
+#     remote's URL follows gh's `git_protocol`. `--no-remote` works outside a
+#     repository when `GH_REPO` names the project.
+#
+# SEE ALSO
+#     hub-clone(1), hub-pull-request(1), hub-sync(1), hub(1), gh-repo-fork(1)
 
 hub_cmd_fork() {
   local no_remote=0 branch_only=0 remote='' org='' fork_name='' project host owner repo fork

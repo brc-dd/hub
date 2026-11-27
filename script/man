@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# Summary: Render hub's manuals as man pages, or one of them as Markdown.
+# Usage: script/man DIR
+#        script/man (--roff | --markdown) PAGE
+#
+# With DIR, writes DIR/hub.1, the manual in bin/hub, and DIR/hub-NAME.1 for every
+# lib/hub/cmd/NAME.sh, the manual that hub help NAME prints. DIR is created when missing; other
+# files in it are left alone, and two runs on one commit write the same bytes. With --roff or
+# --markdown, prints one page, hub or hub-NAME, in that format: the website's reference pages
+# are the Markdown.
+#
+# A manual is read as hub help prints it. Section names stand in capitals at the margin, and
+# the text below them is indented by four spaces. A line followed at once by lines indented by
+# eight is a term with its description, and any other block indented by eight is literal.
+# `code` is the only inline markup. NAME holds "PAGE - Summary", SYNOPSIS one form per line,
+# and SEE ALSO page(1) references, which the Markdown links: hub's to their pages, git's and
+# gh's to their manuals on the web.
+#
+#   $ script/man share/man/man1
+#   $ man share/man/man1/hub-sync.1
+
+set -euo pipefail
+
+die() {
+  printf 'script/man: %s\n' "$*" >&2
+  exit 1
+}
+
+usage_error() {
+  printf 'script/man: %s\n' "$1" >&2
+  awk '/^# Usage: / { u = 1 } u && !/^# (Usage: | )/ { exit } u { sub(/^# /, ""); print }' "$0" >&2
+  exit 1
+}
+
+# The renderer. mode is roff or md; version and date go into a man page's header and footer.
+read -r -d '' render <<'AWK' || true
+function indent(s) { match(s, /^ */); return RLENGTH }
+function trim(s) { sub(/^ +/, "", s); sub(/ +$/, "", s); return s }
+function roff(s) { gsub(/\\/, "\\e", s); gsub(/-/, "\\-", s); return s }
+function html(s) {
+  gsub(/&/, "\\&amp;", s); gsub(/</, "\\&lt;", s); gsub(/>/, "\\&gt;", s)
+  return s
+}
+# inline(TEXT, AS_HTML) : a line of TEXT for the mode, its `code` marked up. A code span may go
+# on in the next line of its block, so in_code lasts until the block ends.
+function inline(s, as_html,   out, i, n, part, t) {
+  n = split(s, part, "`"); out = ""
+  for (i = 1; i <= n; i++) {
+    t = part[i]
+    if (i > 1) {
+      in_code = !in_code
+      if (man) out = out (in_code ? "\\fB" : "\\fR")
+      else out = out (!as_html ? "`" : in_code ? "<code>" : "</code>")
+    }
+    if (man) t = roff(t)
+    else if (as_html) t = html(t)
+    else if (!in_code) gsub(/[][\\*_<>{}|#]/, "\\\\&", t)
+    out = out t
+  }
+  # A leading dot or quote would start a roff request.
+  if (man && out ~ /^[.']/) out = "\\&" out
+  return out
+}
+# link(REF) : a page(1) reference as a Markdown link; a bare NAME is a command of hub's.
+function link(ref,   name, url) {
+  name = ref; sub(/\([0-9]\)$/, "", name); url = ""
+  if (ref !~ /\(/) url = "./hub-" name
+  else if (name ~ /^hub(-|$)/) url = "./" name
+  else if (name ~ /^git(-|$)/) url = "https://git-scm.com/docs/" name
+  else if (name ~ /^gh(-|$)/) {
+    url = name; gsub(/-/, "_", url)
+    url = "https://cli.github.com/manual/" url
+  }
+  return (url == "" ? "`" ref "`" : "[`" ref "`](" url ")")
+}
+# links(TEXT) : the comma-separated references of TEXT as links.
+function links(s,   out, i, n, ref) {
+  n = split(s, ref, /, */); out = ""
+  for (i = 1; i <= n; i++) out = out (i > 1 ? ", " : "") link(ref[i])
+  return out
+}
+# enter(BLOCK) : end the block in progress and start BLOCK: text, literal, list, refs or none.
+function enter(block) {
+  if (state == block) return
+  if (state == "literal") print (man ? ".fi\n.RE" : "```")
+  if (state == "list" && !man) print (in_dd ? "</dd>\n" : "") "</dl>"
+  in_dd = 0; in_code = 0; state = block
+}
+{ line[NR] = $0 }
+END {
+  man = (mode == "roff")
+  for (i = 1; i <= NR; i++) if (line[i] == "NAME") {
+    name = trim(line[i + 1]); summary = name
+    sub(/ - .*/, "", name); sub(/^[^ ]* - /, "", summary)
+    break
+  }
+  if (man) printf ".TH %s 1 \"%s\" \"hub %s\" \"hub manual\"\n", toupper(name), date, version
+  else {
+    title = name; sub(/-/, " ", title)
+    printf "# %s\n\n%s.\n", title, inline(summary)
+  }
+  for (i = 1; i <= NR; i++) {
+    text = line[i]
+    follows = (i < NR && line[i + 1] != "" ? indent(line[i + 1]) : 0)
+    if (text ~ /^[A-Z][A-Z ]*$/) {
+      enter("")
+      section = text; first = 1
+      if (man) print ".SH " section
+      else if (section != "NAME") print "\n## " substr(section, 1, 1) tolower(substr(section, 2))
+      if (section == "NAME") {
+        if (man) print roff(name) " \\- " inline(summary)
+        i++
+      } else if (section == "SYNOPSIS") {
+        print (man ? ".nf" : "\n```text")
+        for (i++; i <= NR && line[i] != ""; i++) {
+          form = substr(line[i], 5)
+          print (man ? roff(form) : form)
+        }
+        print (man ? ".fi" : "```")
+      }
+    } else if (text == "") {
+      # A blank line stays inside a literal block and between the entries of a list.
+      if (state == "literal" && i < NR && indent(line[i + 1]) >= 8) print ""
+      else if (state == "text" || state == "refs") enter("")
+    } else if (indent(text) >= 8 && state == "list" && described) {
+      # The description of the term above.
+      if (!man && !in_dd) { printf "<dd>"; in_dd = 1 }
+      print inline(trim(text), 1)
+      described = (follows >= 8)
+    } else if (indent(text) >= 8 && !man && section == "COMMANDS") {
+      # hub's own manual lists the commands by name: each is a page.
+      if (state != "refs") { enter("refs"); print "" }
+      text = trim(text); sub(/,$/, "", text)
+      print links(text) (follows >= 8 ? "," : "")
+    } else if (indent(text) >= 8) {
+      if (state != "literal") {
+        enter("literal")
+        shell = 0
+        for (j = i; j <= NR && (indent(line[j]) >= 8 || line[j] == ""); j++)
+          if (line[j] ~ /^ *\$ /) shell = 1
+        if (man) print (first ? "" : ".PP\n") ".RS 4\n.nf"
+        else print "\n```" (shell ? "sh" : "text")
+        first = 0
+      }
+      text = substr(text, 9)
+      print (man ? (text ~ /^[.']/ ? "\\&" : "") roff(text) : text)
+    } else if (follows >= 8 && state != "literal" && section != "COMMANDS" && text !~ /[.:]$/) {
+      # A term: its description follows at once.
+      if (state != "list") { enter("list"); if (!man) print "\n<dl v-pre>" }
+      if (!man && in_dd) { print "</dd>"; in_dd = 0 }
+      in_code = 0
+      if (man) printf ".TP\n\\fB%s\\fR\n", roff(trim(text))
+      else printf "<dt><code>%s</code></dt>\n", html(trim(text))
+      described = 1; first = 0
+    } else {
+      if (state != "text") {
+        enter("text")
+        if (!man) print ""
+        else if (!first) print ".PP"
+      }
+      first = 0
+      text = trim(text)
+      print (!man && section == "SEE ALSO" ? links(text) : inline(text))
+    }
+  }
+  enter("")
+}
+AWK
+
+root=$(CDPATH='' cd -P -- "$(dirname -- "$0")/.." && pwd)
+version=$(<"$root/VERSION")
+# The day of the latest release in the changelog: a date that one commit always renders alike.
+date=$(sed -n 's/^## \[[0-9][^]]*\] - \([0-9-]*\)$/\1/p' "$root/CHANGELOG.md" | head -n 1)
+
+# manual FILE : the manual, as hub::module_doc in lib/hub/core.sh prints it.
+manual() { sed -n '/^#/!q; /^#!/d; /^# shellcheck /d; s/^#//; s/^ //; p' "$1"; }
+
+# source_of PAGE : the file that holds PAGE's manual.
+source_of() {
+  local file=$root/bin/hub
+  [[ $1 == hub ]] || file=$root/lib/hub/cmd/${1#hub-}.sh
+  [[ $1 == hub || $1 == hub-?* ]] && [[ -f $file ]] || die "no such page: $1"
+  printf '%s\n' "$file"
+}
+
+# page MODE PAGE : PAGE rendered as MODE, roff or md, on stdout.
+page() {
+  local file name
+  file=$(source_of "$2") || exit 1
+  name=$(manual "$file" | sed -n '/^NAME$/{n;s/^ *\([^ ]*\) - ..*/\1/p;q;}')
+  [[ $name == "$2" ]] \
+    || die "${file#"$root/"}: the manual does not start with a NAME section for $2"
+  manual "$file" | awk -v mode="$1" -v version="$version" -v date="$date" "$render"
+}
+
+mode='' target=''
+for arg; do
+  case $arg in
+    -h | --help) exec awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0" ;;
+    --roff) mode=roff ;;
+    --markdown) mode=md ;;
+    -*) usage_error "unknown option: $arg" ;;
+    *)
+      [[ -z $target ]] || usage_error "unexpected argument: $arg"
+      target=$arg
+      ;;
+  esac
+done
+
+if [[ -n $mode ]]; then
+  [[ -n $target ]] || usage_error 'no page given'
+  page "$mode" "$target"
+  exit
+fi
+[[ -n $target ]] || usage_error 'no directory given'
+[[ ! -e $target || -d $target ]] || die "not a directory: $target"
+mkdir -p -- "$target"
+page roff hub >"$target/hub.1"
+for file in "$root"/lib/hub/cmd/*.sh; do
+  name=${file##*/} && name=hub-${name%.sh}
+  page roff "$name" >"$target/$name.1"
+done

@@ -203,7 +203,7 @@ forks() {
   run hub fork --no-remote --remote-name mine
   assert_status 1
   assert_line_equals 0 'hub fork: --no-remote adds no remote to name (drop --remote-name)'
-  local usage='Usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]'
+  local usage='usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]'
   assert_line_equals 1 "$usage"
   assert_gh_not_called
 }
@@ -349,7 +349,7 @@ forks() {
 
 @test "hub fork refuses unknown options, extra arguments, missing values and two organizations" {
   dotfiles
-  local usage='Usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]'
+  local usage='usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]'
   run hub fork --clone
   assert_status 1
   assert_line_equals 0 'hub fork: unknown option: --clone'
@@ -433,8 +433,8 @@ git remote add -- origin https://github.com/mislav/dotfiles.git"
 @test "hub fork --help prints its manual" {
   run hub fork --help
   assert_success
-  assert_line_equals 0 'Summary: Fork the project on GitHub and add the fork as a remote.'
+  assert_manual fork
   run hub fork -h
-  assert_line_equals 0 'Summary: Fork the project on GitHub and add the fork as a remote.'
+  assert_manual fork
   assert_gh_not_called
 }

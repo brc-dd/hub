@@ -236,7 +236,7 @@ assert_untouched() {
     run hub merge "${line[@]}"
     assert_status 1
     assert_line_equals 0 "hub merge: unexpected argument: ${spec#*|} $alone"
-    assert_line_equals 1 'Usage: hub merge [GIT-MERGE-OPTIONS...] PULL-REQUEST-URL'
+    assert_line_equals 1 'usage: hub merge [GIT-MERGE-OPTIONS...] PULL-REQUEST-URL'
     assert_untouched
   done
   run hub merge "$url" ''
@@ -391,8 +391,8 @@ assert_untouched() {
   assert_equals "$(git rev-parse --verify --quiet FETCH_HEAD)" ''
 }
 
-@test "hub help merge points at git's manual" {
-  run hub help merge
+@test "hub help hub-merge prints hub's manual" {
+  run hub help hub-merge
   assert_success
-  assert_line_equals -1 "git's own manual: git merge --help"
+  assert_manual merge
 }

@@ -1,23 +1,43 @@
 # shellcheck shell=bash
-# Summary: Add a GitHub repository as a submodule by its [OWNER/]REPO name.
-# Usage: hub submodule add [-p] [GIT-SUBMODULE-ADD-OPTIONS...] [OWNER/]REPO [PATH]
+# NAME
+#     hub-submodule - Add a GitHub repository as a submodule by its name
 #
-# A git command hub extends: git submodule's options apply. When the repository operand of
-# submodule add is a shorthand, OWNER/REPO or REPO (one of your own repositories), hub replaces
-# it with its clone URL on the default host and runs git submodule add with every other argument
-# in place. git itself takes only a URL, an absolute path or a path that starts with ./ or ../
-# there, so those stay git's, and so do the other subcommands. The URL uses gh's git_protocol
-# for the host (gh config set git_protocol ssh), else https.
+# SYNOPSIS
+#     hub submodule add [-p] [GIT-SUBMODULE-ADD-OPTIONS...] [OWNER/]REPO [PATH]
 #
-# Options:
-#   -p   Use an ssh URL this time.
+# DESCRIPTION
+#     Extends `git submodule`. When the repository of `submodule add` is
+#     `OWNER/REPO`, or `REPO` for one of your own, hub puts its GitHub URL in
+#     its place and runs `git submodule add` with every other argument as
+#     typed. Anything else, the other subcommands included, is plain `git
+#     submodule`.
 #
-#   $ hub submodule add jingweno/gh vendor/gh
-#   > git submodule add https://github.com/jingweno/gh.git vendor/gh
-#   $ hub submodule add -p -b main dotfiles
-#   > git submodule add -b main git@github.com:LOGIN/dotfiles.git
+#     The URL is on the default host and is https, or ssh when gh's
+#     `git_protocol` is ssh.
 #
-# git's own manual: git submodule --help
+# OPTIONS
+#     -p
+#         Use an ssh URL this time.
+#
+#     Every option of `git submodule add` is accepted.
+#
+# EXAMPLES
+#     Add a library under `vendor`:
+#
+#         $ hub submodule add jingweno/gh vendor/gh
+#         > git submodule add https://github.com/jingweno/gh.git vendor/gh
+#
+#     Add one of your own repositories over ssh, at a branch:
+#
+#         $ hub submodule add -p -b main dotfiles
+#         > git submodule add -b main git@github.com:LOGIN/dotfiles.git
+#
+# NOTES
+#     git itself takes only a URL, an absolute path or a path that starts with
+#     `./` or `../` for the repository, so those stay git's.
+#
+# SEE ALSO
+#     hub-clone(1), hub-remote(1), hub(1), git-submodule(1)
 
 hub_cmd_submodule() {
   local valued='-b --branch --name --reference --ref-format --depth'

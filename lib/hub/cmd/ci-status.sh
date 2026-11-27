@@ -1,27 +1,61 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2016  # $owner, $o and the like are GraphQL's and jq's variables
-# Summary: Show the CI status of a commit.
-# Usage: hub ci-status [-v] [COMMIT]
+# NAME
+#     hub-ci-status - Show the CI status of a commit
 #
-# hub's own command: these are all of its options. Prints GitHub's combined verdict on the
-# checks and commit statuses of COMMIT (default HEAD) in the current project: success,
-# failure, error, pending or no status. COMMIT is resolved by git when it can be (a branch, a
-# tag, HEAD~2); any other name, such as a branch only GitHub has, goes to GitHub as it is.
-# Inside a repository, HEAD and @ names must resolve here: GitHub reads HEAD as its default
-# branch.
+# SYNOPSIS
+#     hub ci-status [-v] [COMMIT]
 #
-# Options:
-#   -v, --verbose   Print STATE, NAME and URL of every check instead (the first 100), failures
-#                   first, then pending ones, then the rest; nothing when there is no check.
+# DESCRIPTION
+#     Prints GitHub's combined verdict on the checks and commit statuses of
+#     COMMIT in the current project: `success`, `failure`, `error`, `pending`
+#     or `no status`. COMMIT defaults to `HEAD`.
 #
-# Exit status: 0 success, 1 failure or error (also when the lookup fails or GitHub has no
-# such commit), 2 pending, 3 no status.
+#     git resolves COMMIT when it can: a branch, a tag, `HEAD~2`. Any other
+#     name, such as a branch that only GitHub has, goes to GitHub as typed.
 #
-#   $ hub ci-status
-#   success
-#   $ hub ci-status -v main
-#   failure	lint	https://github.com/OWNER/REPO/actions/runs/1/job/2
-#   success	build	https://github.com/OWNER/REPO/actions/runs/1/job/3
+# OPTIONS
+#     -v, --verbose
+#         Print the state, name and URL of every check instead, one per line:
+#         failures first, then pending ones, then the rest. At most 100 checks
+#         are listed.
+#
+# EXAMPLES
+#     The verdict on the current commit:
+#
+#         $ hub ci-status
+#         success
+#
+#     Every check of a branch:
+#
+#         $ hub ci-status -v main
+#         failure	lint	https://github.com/OWNER/REPO/actions/runs/1/job/2
+#         success	build	https://github.com/OWNER/REPO/actions/runs/1/job/3
+#
+#     Wait for the checks in a script:
+#
+#         $ while hub ci-status >/dev/null; [ $? -eq 2 ]; do sleep 30; done
+#
+# NOTES
+#     Inside a repository, `HEAD` and its forms, such as `HEAD~2` and `@{u}`,
+#     must resolve locally: GitHub would read `HEAD` as its default branch.
+#
+# EXIT STATUS
+#     0
+#         success
+#
+#     1
+#         failure or error; also when the lookup fails or GitHub has no such
+#         commit
+#
+#     2
+#         pending
+#
+#     3
+#         no status
+#
+# SEE ALSO
+#     hub-pull-request(1), hub(1), gh-pr-checks(1)
 
 hub_cmd_ci_status() {
   local verbose=0 ref expr project host owner repo out state query jq rc

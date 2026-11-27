@@ -127,26 +127,29 @@ git_modules() { modules | grep -Fx -f <(git --list-cmds=main); }
 hub_only() { modules | grep -vFx -f <(git --list-cmds=main) | tr '\n' ' ' | sed 's/ $//'; }
 sorted_output() { printf '%s\n' "${lines[@]}" | sort; }
 
-# summary MODULE : the module's summary without its period.
-summary() {
-  local line
-  line=$(grep -m 1 '^# Summary: ' "$HUB_TEST_ROOT/lib/hub/cmd/$1.sh")
-  line=${line#'# Summary: '} && echo "${line%.}"
-}
+# summary MODULE : the summary in the NAME section of the module's manual.
+summary() { sed -n '/^# NAME$/{n;s/^#  *[^ ]* - //p;q;}' "$HUB_TEST_ROOT/lib/hub/cmd/$1.sh"; }
 
-# header_options MODULE : SHORT LONG VALUED for each option of the header, - for none.
+# header_options MODULE : SHORT LONG VALUED for each term of the manual's OPTIONS, - for none.
 header_options() {
   local line in_options=0
-  local re='^#\ +(-[A-Za-z0-9])?(, )?(--[a-z][a-z-]*)?( [A-Z]+)?( |$)'
+  local re='^#\ {5}(-[A-Za-z0-9])?(, )?(--[a-z][a-z-]*)?( [A-Z]+)?$'
   while IFS= read -r line && [[ $line == '#'* ]]; do
-    [[ $line != '# Options:' ]] || in_options=1
+    [[ ! $line =~ ^#\ [A-Z][A-Z\ ]*$ ]] || in_options=0
+    [[ $line != '# OPTIONS' ]] || in_options=1
     ((in_options)) && [[ $line =~ $re ]] || continue
     [[ -n ${BASH_REMATCH[1]}${BASH_REMATCH[3]} ]] || continue
     echo "${BASH_REMATCH[1]:--} ${BASH_REMATCH[3]:--} $((${#BASH_REMATCH[4]} > 0))"
   done <"$HUB_TEST_ROOT/lib/hub/cmd/$1.sh"
 }
 
-own_command() { grep -q "^# hub's own command" "$HUB_TEST_ROOT/lib/hub/cmd/$1.sh"; }
+# own_command MODULE : hub's manual lists MODULE among hub's own commands.
+own_command() {
+  local list
+  list=$(manual hub | awk '/^    hub.s own commands:$/ { on = 1; next }
+    on && /^        / { printf "%s", $0; seen = 1; next } on && seen { exit }')
+  [[ ",${list//[[:space:]]/}," == *",$1,"* ]]
+}
 
 # fish_lines : hub.fish with its continuation lines joined.
 fish_lines() {

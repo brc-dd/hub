@@ -1,28 +1,59 @@
 # shellcheck shell=bash
-# Summary: Open a GitHub compare page for a branch or a range.
-# Usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]
+# NAME
+#     hub-compare - Open a GitHub compare page for a branch or a range
 #
-# hub's own command: these are all of its options. Opens https://HOST/OWNER/REPO/compare/RANGE
-# for the current project, or for OWNER's copy of it. START..END becomes START...END; with -b,
-# the range is BASE...END. START and END are both required in a range.
+# SYNOPSIS
+#     hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]
 #
-# Without END, the head is the current branch, in the repository it pushes to:
-# branch.BRANCH.pushRemote, remote.pushDefault, an upstream of its own name, the only remote,
-# your fork, then origin. The branch must be on that remote's remote-tracking branches; it is
-# written FORKOWNER:BRANCH when that repository has another owner. Without -b, GitHub compares
-# it with the default branch.
+# DESCRIPTION
+#     Opens `https://HOST/OWNER/REPO/compare/RANGE` for the current project, or
+#     for OWNER's copy of it.
 #
-# Options:
-#   -b, --base BASE   Compare END, or the current branch, with BASE.
-#   -u, --url         Print the URL instead of opening it.
-#   -c, --copy        Copy the URL to the clipboard instead of opening it; with -u, print and copy.
+#     Without a range, the page compares the current branch with the default
+#     branch, or with BASE. The branch must be pushed; it is written
+#     `FORKOWNER:BRANCH` when it is pushed to a fork.
 #
-# Exit status: the browser's or the clipboard tool's.
+#     A two-dot range, `START..END`, becomes `START...END`: on GitHub the three
+#     dots show the commits END adds, as git's two dots do.
 #
-#   $ hub compare v1.0..v1.1
-#   > open https://github.com/mislav/dotfiles/compare/v1.0...v1.1
-#   $ hub compare -u -b develop
-#   https://github.com/mislav/dotfiles/compare/develop...feature
+# OPTIONS
+#     -b, --base BASE
+#         Compare END, or the current branch, with BASE.
+#
+#     -u, --url
+#         Print the URL instead of opening it.
+#
+#     -c, --copy
+#         Copy the URL to the clipboard instead of opening it. With `-u`, print
+#         and copy.
+#
+# EXAMPLES
+#     Compare the current branch with the default branch, or with `develop`:
+#
+#         $ hub compare
+#         > open https://github.com/mislav/dotfiles/compare/feature
+#         $ hub compare -u -b develop
+#         https://github.com/mislav/dotfiles/compare/develop...feature
+#
+#     Compare two releases:
+#
+#         $ hub compare v1.0..v1.1
+#         > open https://github.com/mislav/dotfiles/compare/v1.0...v1.1
+#
+#     Print the compare page of a branch in someone's fork:
+#
+#         $ hub compare -u jingweno feature
+#         https://github.com/jingweno/dotfiles/compare/feature
+#
+# NOTES
+#     START and END are both needed in a range, and `-b` cannot be combined
+#     with one.
+#
+# EXIT STATUS
+#     The browser's or the clipboard tool's.
+#
+# SEE ALSO
+#     hub-browse(1), hub-pull-request(1), hub(1)
 
 hub_cmd_compare() {
   local print=0 copy=0 base='' owner='' range='' end project host project_owner repo url

@@ -3,8 +3,6 @@
 
 load test_helper
 
-summary='Summary: List, view, create, edit, upload and download releases (gh release).'
-
 @test "hub release without arguments runs gh release list" {
   make_repo work origin=https://github.com/mislav/hub.git
   stub_gh 'release list' 'v2.14.2  Latest  v2.14.2  2021-03-05'
@@ -142,24 +140,23 @@ summary='Summary: List, view, create, edit, upload and download releases (gh rel
 @test "hub release --help and -h before the subcommand print hub's manual" {
   run hub release --help
   assert_success
-  assert_line_equals 0 "$summary"
-  assert_line_equals 1 'Usage: hub release [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-RELEASE-ARGS...]'
+  assert_manual release
   run hub release -h
   assert_success
-  assert_line_equals 0 "$summary"
+  assert_manual release
   run hub release -R cli/cli --help
   assert_success
-  assert_line_equals 0 "$summary"
+  assert_manual release
   assert_gh_not_called
 }
 
 @test "hub release -R or --repo with -h or --help as the value prints hub's manual" {
   run hub release -R --help
   assert_success
-  assert_line_equals 0 "$summary"
+  assert_manual release
   run hub release --repo -h
   assert_success
-  assert_line_equals 0 "$summary"
+  assert_manual release
   assert_gh_not_called
 }
 
@@ -178,7 +175,7 @@ summary='Summary: List, view, create, edit, upload and download releases (gh rel
 @test "hub help release prints the same manual, naming gh's spelling of hub 2.x options" {
   run hub help release
   assert_success
-  assert_line_equals 0 "$summary"
+  assert_manual release
   assert_equals "$output" "$(hub release --help)"
   assert_output_contains 'release create|edit -a FILE'
   assert_output_contains 'gh release upload TAG FILE...'

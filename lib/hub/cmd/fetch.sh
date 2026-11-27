@@ -1,35 +1,54 @@
 # shellcheck shell=bash
-# Summary: Fetch from GitHub users' copies of the project, adding their remotes.
-# Usage: hub fetch [GIT-FETCH-OPTIONS...] USER [REFSPEC...]
-#        hub fetch [GIT-FETCH-OPTIONS...] USER,USER... [GIT-FETCH-ARGS...]
-#        hub fetch [GIT-FETCH-OPTIONS...] --multiple USER...
+# NAME
+#     hub-fetch - Fetch from other users' copies of the project
 #
-# A git command hub extends: git fetch's options apply. A first operand that is a GitHub login,
-# and not a remote or a remote group, names that user's copy of the project (the project's
-# repository name, on the project's host). hub checks with gh that it exists, adds it as the
-# remote USER (https, or ssh when gh's git_protocol is ssh), then runs git fetch with the command
-# line as given. A user name that matches a remote or a remote group except for case is refused;
-# use its spelling. A comma-separated list adds every missing user the same way and fetches all
-# members with git fetch --multiple; members that are remotes or groups stay as they are, and a
-# list that names one missing user in two cases is refused. With --multiple, spelled in full,
-# every operand is a member, as in a list, and git fetch runs with the command line as given.
-# The remote is added before git runs, with --dry-run too. With --no-multiple, --all, -m or an
-# abbreviated --multiple, without an operand, with a URL or host:path word, a word that names
-# an existing path, that git reads as a local repository or that git rewrites through
-# url.BASE.insteadOf, or with any other operand, this is plain git fetch.
+# SYNOPSIS
+#     hub fetch [GIT-FETCH-OPTIONS...] USER [REFSPEC...]
+#     hub fetch [GIT-FETCH-OPTIONS...] USER,USER...
+#     hub fetch [GIT-FETCH-OPTIONS...] --multiple USER...
 #
-#   $ hub fetch alice
-#   > git remote add alice https://github.com/alice/REPO.git
-#   > git fetch alice
-#   $ hub fetch --prune alice,origin
-#   > git remote add alice https://github.com/alice/REPO.git
-#   > git fetch --multiple --prune alice origin
-#   $ hub fetch --multiple alice bob
-#   > git remote add alice https://github.com/alice/REPO.git
-#   > git remote add bob https://github.com/bob/REPO.git
-#   > git fetch --multiple alice bob
+# DESCRIPTION
+#     Extends `git fetch`. When the repository is a GitHub user that is not a
+#     remote yet, hub adds that user's copy of the project as the remote USER,
+#     then runs `git fetch` with the command line as typed. Anything else is
+#     plain `git fetch`.
 #
-# git's own manual: git fetch --help
+#     A comma-separated list, or `--multiple` with several names, fetches from
+#     all of them at once. The remotes that are missing are added first.
+#
+#     Every option of `git fetch` is accepted.
+#
+# EXAMPLES
+#     Fetch a contributor's branches:
+#
+#         $ hub fetch alice
+#         > git remote add alice https://github.com/alice/REPO.git
+#         > git fetch alice
+#
+#     Fetch from two forks and from origin, pruning deleted branches:
+#
+#         $ hub fetch --prune alice,bob,origin
+#         > git remote add alice https://github.com/alice/REPO.git
+#         > git remote add bob https://github.com/bob/REPO.git
+#         > git fetch --multiple --prune alice bob origin
+#
+# NOTES
+#     The user's copy has the project's repository name and is on the project's
+#     host. hub asks gh whether it exists before it adds any remote, and adds
+#     the remote before git runs, with `--dry-run` too. The remote's URL
+#     follows gh's `git_protocol`.
+#
+#     Names that are remotes or remote groups already stay as they are. A name
+#     that matches a remote only when case is ignored is refused: use the
+#     remote's spelling.
+#
+#     These are git's: a URL or `host:path`, an existing path, a word git
+#     rewrites through `url.BASE.insteadOf`, a line with `--all`,
+#     `--no-multiple`, `-m` or an abbreviated `--multiple`, and a line without
+#     a repository.
+#
+# SEE ALSO
+#     hub-remote(1), hub-sync(1), hub(1), git-fetch(1)
 
 hub_cmd_fetch() {
   local valued='--depth --deepen --shallow-since --shallow-exclude --refmap -j --jobs -o'

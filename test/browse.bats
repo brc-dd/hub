@@ -453,7 +453,7 @@ pushed_to_other() {
   run hub browse --urls cli/cli
   assert_status 1
   assert_line_equals 0 'hub browse: unknown option: --urls'
-  assert_line_equals 1 'Usage: hub browse [-u] [-c] [[[HOST/]OWNER/]REPO | --] [SUBPAGE]'
+  assert_line_equals 1 'usage: hub browse [-u] [-c] [[[HOST/]OWNER/]REPO | --] [SUBPAGE]'
   run hub browse -ux cli/cli
   assert_status 1
   assert_line_equals 0 'hub browse: unknown option: -x'
@@ -472,10 +472,9 @@ pushed_to_other() {
 @test "hub browse --help and -h print its manual" {
   run hub browse --help
   assert_success
-  assert_line_equals 0 'Summary: Open a GitHub repository in the web browser.'
-  assert_line_equals 1 'Usage: hub browse [-u] [-c] [[[HOST/]OWNER/]REPO | --] [SUBPAGE]'
+  assert_manual browse
   run hub browse -h
   assert_success
-  assert_line_equals 0 'Summary: Open a GitHub repository in the web browser.'
+  assert_manual browse
   assert_equals "$(opened)" ''
 }

@@ -14,7 +14,8 @@ probe_install() {
   cp "$HUB_TEST_ROOT/VERSION" "$inst/"
   cat >"$inst/lib/hub/cmd/probe.sh" <<'EOF'
 # shellcheck shell=bash
-# Summary: Print what the re-entered hub sees.
+# NAME
+#     hub-probe - Print what the re-entered hub sees
 hub_cmd_probe() {
   local arg
   printf 'pwd=%s\n' "$PWD"

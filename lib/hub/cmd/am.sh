@@ -1,23 +1,45 @@
 # shellcheck shell=bash
-# Summary: Apply the commits of a GitHub pull request, commit or comparison.
-# Usage: hub am [GIT-AM-OPTIONS...] (URL | MBOX)...
+# NAME
+#     hub-am - Apply the commits of a GitHub pull request, commit or comparison
 #
-# A git command hub extends: git am's options apply. Every operand before -- (or
-# --end-of-options) that is the URL of a pull request (.../pull/N), a commit (.../commit/SHA,
-# .../pull/N/commits/SHA) or a comparison (.../compare/BASE...HEAD), with or without a .patch or
-# .diff suffix, is downloaded through gh's API as a patch series, so the commits keep their
-# authors and messages; git am gets the file in the URL's place, and the other words stay as
-# given. gh api gets --allow-escape-sequences when it has that option. A failed download stops
-# hub before git am runs. Other URLs, such as one commit's page within a pull request
-# (.../pull/N/files/SHA), stay as given. Outside a work tree hub stops before downloading; while
-# an am session is in progress, nothing is downloaded and git am answers. Without such a URL,
-# this is plain git am.
+# SYNOPSIS
+#     hub am [GIT-AM-OPTIONS...] (URL | MBOX)...
 #
-#   $ hub am -3 https://github.com/cli/cli/pull/55
-#   > gh api --hostname github.com repos/cli/cli/pulls/55 -H 'Accept: application/vnd.github.patch'
-#   > git am -3 TMPDIR/hub-am.XXXXXX/1.patch
+# DESCRIPTION
+#     Extends `git am`. Each GitHub URL among the operands is downloaded through
+#     gh as a patch series, and `git am` gets the file in the URL's place, so
+#     the commits keep their authors and messages. Everything else stays as
+#     typed, and without such a URL this is plain `git am`.
 #
-# git's own manual: git am --help
+#     hub reads these URLs, with or without a `.patch` or `.diff` suffix:
+#
+#         https://github.com/OWNER/REPO/pull/N
+#         https://github.com/OWNER/REPO/commit/SHA
+#         https://github.com/OWNER/REPO/pull/N/commits/SHA
+#         https://github.com/OWNER/REPO/compare/BASE...HEAD
+#
+#     Every option of `git am` is accepted. `-3` helps when the patch does not
+#     apply cleanly.
+#
+# EXAMPLES
+#     Apply a pull request's commits to the current branch:
+#
+#         $ hub am -3 https://github.com/cli/cli/pull/55
+#         > gh api --hostname github.com repos/cli/cli/pulls/55 \
+#             -H 'Accept: application/vnd.github.patch'
+#         > git am -3 TMPDIR/hub-am.XXXXXX/1.patch
+#
+# NOTES
+#     A failed download stops hub before `git am` runs. Outside a work tree hub
+#     stops before downloading. While an am session is in progress nothing is
+#     downloaded, and `git am` answers.
+#
+#     A pull request's other pages, such as `.../pull/N/files`, name the whole
+#     pull request. A page of one of its commits (`.../pull/N/files/SHA`), a
+#     two-dot comparison and any URL after `--` go to git as typed.
+#
+# SEE ALSO
+#     hub-apply(1), hub-cherry-pick(1), hub-merge(1), git-am(1)
 
 hub_cmd_am() {
   local valued='-p -C --exclude --include --directory --whitespace --patch-format --resolvemsg'

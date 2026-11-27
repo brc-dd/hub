@@ -289,12 +289,10 @@ make_series() {
   assert_tmp_empty
 }
 
-@test "hub help am prints hub's manual, ending with the pointer to git's" {
-  run hub help am
+@test "hub help hub-am prints hub's manual" {
+  run hub help hub-am
   assert_success
-  assert_line_equals 0 \
-    'Summary: Apply the commits of a GitHub pull request, commit or comparison.'
-  assert_line_equals -1 "git's own manual: git am --help"
+  assert_manual am
 }
 
 @test "hub --noop am downloads the patch and prints git am instead of running it" {

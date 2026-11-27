@@ -1,28 +1,50 @@
 # shellcheck shell=bash
-# Summary: List, view and check out pull requests (gh pr).
-# Usage: hub pr [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-PR-ARGS...]
+# NAME
+#     hub-pr - List, view and check out pull requests
 #
-# gh's command: gh pr's options and output. hub renames one subcommand and fills in a missing
-# one, then hands every argument to gh pr in its place: show is view, and no subcommand (none,
-# or an option first) is list. -h or --help before the subcommand prints this manual; after
-# it, gh's help. gh picks the repository and host (-R, GH_REPO, GH_HOST, gh repo set-default);
-# hub 2.x's GITHUB_HOST reaches gh as GH_HOST when GH_HOST is not set.
+# SYNOPSIS
+#     hub pr [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-PR-ARGS...]
 #
-# hub 2.x's options in gh's spelling:
-#   pr list -h BRANCH -b BASE       gh pr list -H BRANCH -B BASE (gh's -H takes no OWNER: prefix)
-#   pr list -o KEY [-^]             gh pr list -S 'sort:KEY-desc' (sort:KEY-asc), created or updated
-#   pr list -o popularity           gh pr list -S 'sort:comments-desc'
-#   pr list|show -f FORMAT          --json FIELDS with --jq EXPR or -t TEMPLATE
-#   pr checkout PR BRANCH           gh pr checkout PR -b BRANCH
-#   pr show -h HEAD                 gh pr view HEAD
-#   pr show -u                      gh pr view --json url --jq .url
-#   pr show -c                      not supported; gh's -c is --comments: pipe the URL to pbcopy
-#   pr show                         gh pr view -w opens it in the browser
+# DESCRIPTION
+#     Runs `gh pr`. The options and the output are gh's: see `gh pr --help`.
+#     hub changes two things for the original hub's users: `show` is gh's
+#     `view`, and without a subcommand hub runs `list`.
 #
-#   $ hub pr -s closed -L 5
-#   > gh pr list -s closed -L 5
-#   $ hub pr -R cli/cli show 12
-#   > gh pr -R cli/cli view 12
+#     gh picks the repository: `-R`, else `GH_REPO`, else the current one.
+#
+# EXAMPLES
+#     The open pull requests, or the latest closed ones:
+#
+#         $ hub pr
+#         > gh pr list
+#         $ hub pr -s closed -L 5
+#         > gh pr list -s closed -L 5
+#
+#     Check out a pull request by its number:
+#
+#         $ hub pr checkout 134
+#         > gh pr checkout 134
+#
+# NOTES
+#     `-h` or `--help` before the subcommand prints this manual; after it, gh's
+#     help.
+#
+#     Options of the original hub that differ in gh:
+#
+#         pr list -h BRANCH -b BASE  gh pr list -H BRANCH -B BASE (gh's -H
+#                                    takes no OWNER: prefix)
+#         pr list -o KEY [-^]        gh pr list -S 'sort:KEY-desc' (or -asc),
+#                                    for created and updated
+#         pr list -o popularity      gh pr list -S 'sort:comments-desc'
+#         pr list -f FORMAT          --json FIELDS with --jq or --template
+#         pr checkout N BRANCH       gh pr checkout N -b BRANCH
+#         pr show                    gh pr view -w opens the browser
+#         pr show -u                 gh pr view --json url --jq .url
+#         pr show -c                 not supported; gh's -c is --comments
+#         pr show -h HEAD            gh pr view HEAD
+#
+# SEE ALSO
+#     hub-pull-request(1), hub-checkout(1), hub-issue(1), hub(1), gh-pr(1)
 
 hub_cmd_pr() {
   hub::gh_subcommand "$@" || hub::usage

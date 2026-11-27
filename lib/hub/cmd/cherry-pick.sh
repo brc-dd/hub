@@ -1,27 +1,53 @@
 # shellcheck shell=bash
-# Summary: Cherry-pick a commit from its GitHub URL.
-# Usage: hub cherry-pick [GIT-CHERRY-PICK-OPTIONS...] (COMMIT-URL | USER@SHA | COMMIT)...
+# NAME
+#     hub-cherry-pick - Cherry-pick a commit by its GitHub URL
 #
-# A git command hub extends: git cherry-pick's options apply. Every operand before -- (or
-# --end-of-options) that is the URL of a commit (.../commit/SHA) or of a pull request's commit
-# (.../pull/N/commits/SHA) names that commit of the URL's repository: a short id is expanded
-# through gh's API, the commit is fetched from the repository (through a remote that points at
-# it, else its URL) without tags and without updating any ref, FETCH_HEAD included, and git
-# cherry-pick gets the full id in the URL's place. USER@SHA, with 7 to 40 hex digits, names the
-# commit SHA of USER's copy of the project (the project's repository name, on its host), unless
-# git reads the word as a commit of this repository. The other words stay as given. SHA-256
-# commit ids (64 hex digits) are not supported. Without such a URL or word, this is plain git
-# cherry-pick.
+# SYNOPSIS
+#     hub cherry-pick [GIT-CHERRY-PICK-OPTIONS...]
+#                     (COMMIT-URL | USER@SHA | COMMIT)...
 #
-#   $ hub cherry-pick https://github.com/jingweno/gh/commit/a319d88
-#   > gh api --hostname github.com repos/jingweno/gh/commits/a319d88 --jq .sha
-#   > git fetch --quiet --no-tags --refmap= --no-write-fetch-head -- \
-#   >   https://github.com/jingweno/gh.git FULL-SHA
-#   > git cherry-pick FULL-SHA
-#   $ hub cherry-pick jingweno@a319d88
-#   (the same, in a clone of any copy of gh)
+# DESCRIPTION
+#     Extends `git cherry-pick`. For each commit URL among the operands, hub
+#     fetches the commit from its repository and gives `git cherry-pick` its
+#     full id in the URL's place. Everything else stays as typed, and without
+#     such a URL or word this is plain `git cherry-pick`.
 #
-# git's own manual: git cherry-pick --help
+#     hub reads these forms:
+#
+#         https://github.com/OWNER/REPO/commit/SHA
+#         https://github.com/OWNER/REPO/pull/N/commits/SHA
+#         USER@SHA
+#
+#     `USER@SHA`, with 7 to 40 hex digits, is the commit SHA in USER's copy of
+#     the current project.
+#
+#     Every option of `git cherry-pick` is accepted.
+#
+# EXAMPLES
+#     Pick a commit from a contributor's fork:
+#
+#         $ hub cherry-pick https://github.com/jingweno/gh/commit/a319d88
+#         > gh api --hostname github.com repos/jingweno/gh/commits/a319d88 \
+#             --jq .sha
+#         > git fetch --quiet --no-tags --refmap= --no-write-fetch-head -- \
+#             https://github.com/jingweno/gh.git FULL-SHA
+#         > git cherry-pick FULL-SHA
+#
+#     The same, in a clone of any copy of gh:
+#
+#         $ hub cherry-pick jingweno@a319d88
+#
+# NOTES
+#     The commit is fetched through a remote that points at its repository, else
+#     from the repository's URL, without tags and without changing any ref,
+#     `FETCH_HEAD` included. No remote is added. A short id is expanded
+#     through gh's API.
+#
+#     A `USER@SHA` word that git reads as a commit of this repository, such as
+#     a branch of that name, is git's. SHA-256 commit ids are not supported.
+#
+# SEE ALSO
+#     hub-am(1), hub-merge(1), git-cherry-pick(1)
 
 hub_cmd_cherry_pick() {
   local valued='-m --mainline --strategy -X --strategy-option --cleanup --empty'

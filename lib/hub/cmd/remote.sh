@@ -1,32 +1,52 @@
 # shellcheck shell=bash
-# Summary: Add or change a remote by its GitHub OWNER[/REPO] name.
-# Usage: hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] NAME OWNER[/REPO]
-#        hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] USER[/REPO]
-#        hub remote set-url [-p] [--push] [--add] NAME OWNER[/REPO]
+# NAME
+#     hub-remote - Add a remote by its GitHub name
 #
-# A git command hub extends: git remote's options apply. hub puts a clone URL in the place of
-# OWNER[/REPO], on the current project's host (else the default host), and runs git remote with
-# every other word as given. REPO defaults to the project's repository name, else the name of
-# the repository's directory. With one operand, USER names both the remote and the owner, and
-# origin alone means your own copy of the repository. With two operands, a word git can read
-# as a local path stays a path. URLs, paths, a word git rewrites through url.BASE.insteadOf
-# (a remote's name too), set-url --delete, set-url with OLDURL and the other subcommands are
-# plain git remote.
+# SYNOPSIS
+#     hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] USER[/REPO]
+#     hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] NAME OWNER[/REPO]
+#     hub remote set-url [-p] [--push] [--add] NAME OWNER[/REPO]
 #
-# Options:
-#   -p   Use an ssh URL. Otherwise gh's git_protocol decides (gh config set git_protocol ssh),
-#        else https.
+# DESCRIPTION
+#     Extends `git remote`. hub puts a GitHub URL in the place of
+#     `OWNER[/REPO]` and runs `git remote` with every other argument as typed.
+#     Anything else is plain `git remote`.
 #
-#   $ hub remote add jingweno
-#   > git remote add jingweno https://github.com/jingweno/REPO.git
-#   $ hub remote add jingweno/gh
-#   > git remote add jingweno https://github.com/jingweno/gh.git
-#   $ hub remote add origin
-#   > git remote add origin https://github.com/LOGIN/REPO.git
-#   $ hub remote set-url -p upstream github/hub
-#   > git remote set-url upstream git@github.com:github/hub.git
+#     With one name, the remote is named after the user, and `origin` alone is
+#     your own copy of the repository. REPO defaults to the project's
+#     repository name, else to the directory's name.
 #
-# git's own manual: git remote --help
+# OPTIONS
+#     -p
+#         Use an ssh URL this time.
+#
+#     Every option of `git remote add` and `git remote set-url` is accepted.
+#
+# EXAMPLES
+#     Add a contributor's fork, or your own as `origin`:
+#
+#         $ hub remote add jingweno
+#         > git remote add jingweno https://github.com/jingweno/REPO.git
+#         $ hub remote add origin
+#         > git remote add origin https://github.com/LOGIN/REPO.git
+#
+#     Name the remote yourself, or point it elsewhere later:
+#
+#         $ hub remote add upstream github/hub
+#         > git remote add upstream https://github.com/github/hub.git
+#         $ hub remote set-url -p upstream github/hub
+#         > git remote set-url upstream git@github.com:github/hub.git
+#
+# NOTES
+#     The URL is on the project's host, else on the default host, and follows
+#     gh's `git_protocol`.
+#
+#     These are git's: URLs, a word git reads as a local path, a word git
+#     rewrites through `url.BASE.insteadOf`, `set-url --delete`, `set-url` with
+#     an old URL, and the other subcommands.
+#
+# SEE ALSO
+#     hub-fetch(1), hub-fork(1), hub-clone(1), hub(1), git-remote(1)
 
 hub_cmd_remote() {
   local valued='' proto='' delete=0 sub=0 cmd slot name='' spec owner repo project host top w i

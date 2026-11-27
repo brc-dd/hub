@@ -132,10 +132,9 @@ gh config get git_protocol -h github.com'
   run hub init -g -h
   assert_git_help init
   assert_output_contains 'usage: git init'
-  run hub help init
+  run hub help hub-init
   assert_success
-  assert_line_equals 0 'Summary: Create a repository with your GitHub repository as its origin.'
-  assert_line_equals -1 "git's own manual: git init --help"
+  assert_manual init
 }
 
 @test "hub --noop init -g prints both commands and creates nothing" {

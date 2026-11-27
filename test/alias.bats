@@ -62,7 +62,7 @@ load test_helper
   run hub alias bash zsh
   assert_status 1
   assert_line_equals 0 'hub alias: unexpected argument: zsh'
-  assert_line_equals 1 'Usage: hub alias [-s] [SHELL]'
+  assert_line_equals 1 'usage: hub alias [-s] [SHELL]'
   run hub alias -x bash
   assert_status 1
   assert_line_equals 0 'hub alias: unknown option: -x'
@@ -74,8 +74,7 @@ load test_helper
 @test "hub alias --help prints its manual" {
   run hub alias --help
   assert_success
-  assert_line_equals 0 'Summary: Show how to make git run hub.'
-  assert_line_equals 1 'Usage: hub alias [-s] [SHELL]'
+  assert_manual alias
 }
 
 @test "hub alias shows an unsupported shell with spaces or a newline quoted" {

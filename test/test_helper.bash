@@ -224,6 +224,16 @@ opened() { cat "$HUB_TEST_TMP/browser.log" 2>/dev/null; }
 # copied : what the clipboard stub holds.
 copied() { cat "$HUB_TEST_TMP/clipboard" 2>/dev/null; }
 
+# manual COMMAND : COMMAND's manual, as its module's header holds it; hub is bin/hub's.
+manual() {
+  local file=$HUB_TEST_ROOT/lib/hub/cmd/$1.sh
+  [[ $1 != hub ]] || file=$HUB_TEST_ROOT/bin/hub
+  sed -n '/^#/!q; /^#!/d; /^# shellcheck /d; s/^#//; s/^ //; p' "$file"
+}
+
+# assert_manual COMMAND : the output is COMMAND's manual, whole.
+assert_manual() { assert_output_equals "$(manual "$1")"; }
+
 # assert_tmp_empty : nothing is left in $TMPDIR.
 assert_tmp_empty() { assert_equals "$(ls -A "$TMPDIR")" ''; }
 

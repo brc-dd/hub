@@ -441,9 +441,8 @@ empty_dir() {
   assert_gh_not_called
 }
 
-@test "help clone prints hub's manual, ending with git's" {
-  run hub help clone
+@test "help hub-clone prints hub's manual" {
+  run hub help hub-clone
   assert_success
-  assert_line_equals 0 'Summary: Clone a GitHub repository by its [OWNER/]REPO name.'
-  assert_equals "${lines[-1]}" "git's own manual: git clone --help"
+  assert_manual clone
 }

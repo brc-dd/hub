@@ -1,14 +1,101 @@
 #!/usr/bin/env bash
-# Summary: Run git, with the GitHub commands of hub on top of the GitHub CLI.
-# Usage: hub [--noop] [GIT-OPTIONS...] COMMAND [ARGS...]
+# NAME
+#     hub - Use git with GitHub's commands, on top of the GitHub CLI
 #
+# SYNOPSIS
+#     hub [--noop] [GIT-OPTIONS...] COMMAND [ARGS...]
+#     hub help [COMMAND]
+#     hub alias [-s] [SHELL]
+#
+# DESCRIPTION
+#     hub runs git, and adds the GitHub commands of the original hub: `hub clone
+#     OWNER/REPO`, `hub pull-request`, `hub sync` and the rest. The GitHub CLI,
+#     gh, does the work on GitHub, so hub uses gh's login, hosts and settings,
+#     and has no token or configuration of its own.
+#
+#     hub is meant to run as git. Put the line that `hub alias` prints in your
+#     shell's startup file, and `git clone OWNER/REPO` works, while every git
+#     command that is not one of hub's runs unchanged.
+#
+#     When hub cannot tell what a command line means, it stops with a message
+#     or hands the line to git as typed. It never guesses.
+#
+# COMMANDS
+#     Git commands that hub extends. They keep git's options and act only on
+#     GitHub names and URLs; any other command line is plain git:
+#
+#         am, apply, checkout, cherry-pick, clone, fetch, init, merge, push,
+#         remote, submodule
+#
+#     hub's own commands:
+#
+#         alias, browse, ci-status, compare, create, delete, fork, help,
+#         pull-request, sync, version
+#
+#     gh's commands, which hub hands to gh:
+#
+#         api, gist, issue, pr, release
+#
+#     Each has a manual: `hub help hub-COMMAND`, or `man hub-COMMAND`.
+#
+# OPTIONS
+#     --noop
+#         Print the git and gh commands that would change something instead of
+#         running them. Commands that only read still run.
+#
+#     GIT-OPTIONS
+#         git's own options before the command, such as `-C DIR` and `-c
+#         NAME=VALUE`. They apply to hub's commands too.
+#
+# REPOSITORIES
+#     A repository is named `OWNER/REPO`, and `REPO` alone is one of your own.
+#     The host is `GH_HOST`, else the one host gh is logged in to, else
+#     github.com.
+#
+#     The project is the repository that the remote `upstream` points to, else
+#     `github`, else `origin`, else any other remote on GitHub. `GH_REPO` names
+#     another one.
+#
+#     A branch pushes to the remote git is told to use (`branch.NAME.pushRemote`,
+#     then `remote.pushDefault`), else to the remote of an upstream branch of
+#     its own name, else to the only remote, else to your fork, else to
+#     `origin`.
+#
+#     The default branch is the one `refs/remotes/REMOTE/HEAD` points to. When
+#     that ref is missing, hub asks gh.
+#
+# ENVIRONMENT
+#     GH_HOST
+#         The host for names that have none. `GITHUB_HOST`, the original hub's
+#         name for it, is read when `GH_HOST` is not set.
+#
+#     GH_REPO
+#         The project, as `[HOST/]OWNER/REPO` or a URL, instead of the one the
+#         remotes point to.
+#
+#     GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTERPRISE_TOKEN
+#         gh's token variables. With one set, hub asks GitHub whose token it
+#         is instead of reading gh's stored login.
+#
+#     GH_BROWSER, BROWSER
+#         The browser for `browse`, `compare` and `-o`: `GH_BROWSER`, then gh's
+#         `browser` setting, then `BROWSER`, then `open` or `xdg-open`.
+#
+#     Two of gh's settings matter to hub. `git_protocol` picks https or ssh
+#     URLs for clones and remotes (`gh config set git_protocol ssh`), and
+#     `browser` names the browser.
+#
+# EXIT STATUS
+#     The status of the last git or gh command hub ran, or 1 when hub refuses
+#     a command line.
+#
+# SEE ALSO
+#     git(1), gh(1), hub-alias(1), hub-help(1)
+
 # The dispatcher. A COMMAND with a module in lib/hub/cmd is hub's: hub runs git with the global
 # options and a one-off alias that runs hub again, so git itself applies -C, -c, --git-dir and
-# the rest. Any other command line goes to git as given. --noop prints the git and gh commands
-# that change something instead of running them.
-
-# Up to the hand-over to git this is bash 3.2 code: under alias git=hub every git command runs
-# it, whatever bash env finds.
+# the rest. Any other command line goes to git as given. Up to the hand-over to git this is
+# bash 3.2 code: under alias git=hub every git command runs it, whatever bash env finds.
 
 hub_self=${BASH_SOURCE[0]}
 [[ $hub_self == */* ]] || hub_self=./$hub_self

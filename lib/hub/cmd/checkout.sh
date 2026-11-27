@@ -1,27 +1,52 @@
 # shellcheck shell=bash
-# Summary: Check out a pull request, or run git checkout.
-# Usage: hub checkout [-b BRANCH] [-d | --detach] [--recurse-submodules] PULL-REQUEST-URL [BRANCH]
-#        hub checkout GIT-CHECKOUT-ARGS...
+# NAME
+#     hub-checkout - Check out a pull request by its URL
 #
-# A git command hub extends: git checkout's options apply. A pull request URL (any page of it)
-# before -- (or --end-of-options) makes the line hub's: gh pr checkout fetches the pull request
-# and checks it out in a local branch, BRANCH when given. Only the options below go with a URL.
-# Without a URL, this is plain git checkout, and so is a line with --pathspec-from-file or
-# --pathspec-file-nul, whose file name can look like a URL. --detach and a branch name exclude
-# each other. gh runs with GH_HOST set to the URL's host, so that it fetches from a local remote
-# of that host.
+# SYNOPSIS
+#     hub checkout [-b BRANCH] [-d] [--recurse-submodules] PULL-REQUEST-URL
+#                  [BRANCH]
+#     hub checkout GIT-CHECKOUT-ARGS...
 #
-# Options:
-#   -b BRANCH                  Name the local branch (the same as the BRANCH operand).
-#   -d, --detach               Check out the pull request's head commit without a branch.
-#       --recurse-submodules   Update the submodules too.
+# DESCRIPTION
+#     Extends `git checkout`. With the URL of a pull request, or of any of its
+#     pages, hub runs `gh pr checkout`, which fetches the pull request and
+#     checks it out in a local branch, named BRANCH when given. Without such a
+#     URL this is plain `git checkout`.
 #
-#   $ hub checkout https://github.com/rails/rails/pull/42 review
-#   > gh pr checkout https://github.com/rails/rails/pull/42 -b review
-#   $ hub checkout main
-#   > git checkout main
+# OPTIONS
+#     Only these options go with a pull request URL:
 #
-# git's own manual: git checkout --help
+#     -b BRANCH
+#         Name the local branch, as the BRANCH operand does.
+#
+#     -d, --detach
+#         Check out the pull request's head commit without a branch.
+#
+#     --recurse-submodules
+#         Update the submodules too.
+#
+# EXAMPLES
+#     Check out a pull request for review:
+#
+#         $ hub checkout https://github.com/rails/rails/pull/42 review
+#         > gh pr checkout https://github.com/rails/rails/pull/42 -b review
+#
+#     Any other line is git's:
+#
+#         $ hub checkout main
+#         > git checkout main
+#
+# NOTES
+#     `-f` is refused with a URL: in git it discards local changes, while `gh pr
+#     checkout --force` resets the branch to the pull request. `--detach`
+#     cannot be combined with a branch name.
+#
+#     A URL after `--`, and a line with `--pathspec-from-file` or
+#     `--pathspec-file-nul`, are git's. gh runs with `GH_HOST` set to the URL's
+#     host.
+#
+# SEE ALSO
+#     hub-merge(1), hub-am(1), hub-pr(1), git-checkout(1), gh-pr-checkout(1)
 
 hub_cmd_checkout() {
   local word only found=0 url='' host='' detach=0 recurse=0 branch operand

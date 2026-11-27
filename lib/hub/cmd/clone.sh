@@ -1,26 +1,47 @@
 # shellcheck shell=bash
-# Summary: Clone a GitHub repository by its [OWNER/]REPO name.
-# Usage: hub clone [-p] [GIT-CLONE-OPTIONS...] [OWNER/]REPO [DIR]
+# NAME
+#     hub-clone - Clone a GitHub repository by its name
 #
-# A git command hub extends: git clone's options apply. When the repository operand is a
-# shorthand, OWNER/REPO or REPO (one of your own repositories), hub replaces it with its clone
-# URL on the default host and runs git clone with every other argument in place. REPO.wiki is
-# the wiki. Only your login for REPO comes from gh: its stored account, or GitHub's API when a
-# token variable (GH_TOKEN, GITHUB_TOKEN, ...) is set; nothing else is looked up on GitHub. A
-# URL, a path, HOST/OWNER/REPO, or a name git reads as a local repository (an existing path,
-# NAME.git holding a repository, a NAME.bundle file) is plain git clone; write ./NAME to clone a
-# local repository named like a shorthand. The URL uses gh's git_protocol for the host (gh
-# config set git_protocol ssh), else https.
+# SYNOPSIS
+#     hub clone [-p] [GIT-CLONE-OPTIONS...] [OWNER/]REPO [DIR]
 #
-# Options:
-#   -p   Clone over ssh this time.
+# DESCRIPTION
+#     Extends `git clone`. When the repository is `OWNER/REPO`, or `REPO` for
+#     one of your own, hub puts its GitHub URL in its place and runs `git
+#     clone` with every other argument as typed. `REPO.wiki` is the
+#     repository's wiki. Anything else is plain `git clone`.
 #
-#   $ hub clone rtomayko/ronn
-#   > git clone https://github.com/rtomayko/ronn.git
-#   $ hub clone -p dotfiles --depth 1
-#   > git clone git@github.com:LOGIN/dotfiles.git --depth 1
+#     The URL is on the default host and is https, or ssh when gh's
+#     `git_protocol` is ssh (`gh config set git_protocol ssh`).
 #
-# git's own manual: git clone --help
+# OPTIONS
+#     -p
+#         Clone over ssh this time.
+#
+#     Every option of `git clone` is accepted.
+#
+# EXAMPLES
+#     Clone someone's repository:
+#
+#         $ hub clone rtomayko/ronn
+#         > git clone https://github.com/rtomayko/ronn.git
+#
+#     Clone one of your own over ssh, without its history:
+#
+#         $ hub clone -p dotfiles --depth 1
+#         > git clone git@github.com:LOGIN/dotfiles.git --depth 1
+#
+# NOTES
+#     hub asks gh only for your login, and only for `REPO` alone. Nothing is
+#     looked up on GitHub.
+#
+#     A URL, a path, `HOST/OWNER/REPO`, and a name git reads as a local
+#     repository (an existing path, `NAME.git` holding a repository, a
+#     `NAME.bundle` file) stay git's. Write `./NAME` to clone a local
+#     repository named like a GitHub one.
+#
+# SEE ALSO
+#     hub-fork(1), hub-remote(1), hub(1), git-clone(1)
 
 hub_cmd_clone() {
   local -a table=(-o --origin -b --branch -u --upload-pack --reference --reference-if-able

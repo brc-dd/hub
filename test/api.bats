@@ -74,11 +74,10 @@ load test_helper
 @test "hub api --help and -h as the first argument print hub's manual" {
   run hub api --help
   assert_success
-  assert_line_equals 0 'Summary: Make an authenticated GitHub API request (gh api).'
-  assert_line_equals 1 'Usage: hub api ENDPOINT [GH-API-ARGS...]'
+  assert_manual api
   run hub api -h user
   assert_success
-  assert_line_equals 0 'Summary: Make an authenticated GitHub API request (gh api).'
+  assert_manual api
   assert_gh_not_called
 }
 

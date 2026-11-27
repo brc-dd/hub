@@ -542,14 +542,13 @@ ghe_hosts() {
   assert_gh_not_called
 }
 
-@test "remote --help is git's manual, and hub help remote is hub's" {
+@test "remote --help is git's manual, and hub help hub-remote is hub's" {
   run hub --noop remote add alice --help
   assert_success
   assert_output_equals 'git remote add alice --help'
   run hub --noop remote --help
   assert_output_equals 'git remote --help'
-  run hub help remote
+  run hub help hub-remote
   assert_success
-  assert_line_equals 0 'Summary: Add or change a remote by its GitHub OWNER[/REPO] name.'
-  assert_equals "${lines[${#lines[@]} - 1]}" "git's own manual: git remote --help"
+  assert_manual remote
 }

@@ -13,30 +13,30 @@ typeset -ga _hub_commands
 _hub_commands=(
   'alias:Show how to make git run hub'
   'am:Apply the commits of a GitHub pull request, commit or comparison'
-  'api:Make an authenticated GitHub API request (gh api)'
+  'api:Make an authenticated GitHub API request'
   'apply:Apply the changes of a GitHub pull request, commit or comparison'
   'browse:Open a GitHub repository in the web browser'
-  'checkout:Check out a pull request, or run git checkout'
-  'cherry-pick:Cherry-pick a commit from its GitHub URL'
+  'checkout:Check out a pull request by its URL'
+  'cherry-pick:Cherry-pick a commit by its GitHub URL'
   'ci-status:Show the CI status of a commit'
-  'clone:Clone a GitHub repository by its [OWNER/]REPO name'
+  'clone:Clone a GitHub repository by its name'
   'compare:Open a GitHub compare page for a branch or a range'
-  'create:Create a GitHub repository for this repository and add it as a remote'
+  'create:Create a GitHub repository for this repository'
   'delete:Delete a repository on GitHub'
-  "fetch:Fetch from GitHub users' copies of the project, adding their remotes"
+  "fetch:Fetch from other users' copies of the project"
   'fork:Fork the project on GitHub and add the fork as a remote'
-  'gist:List, view, create and edit gists (gh gist)'
-  "help:Show git's help and hub's commands"
+  'gist:List, view and create gists'
+  'help:Show the manual of a command'
   'init:Create a repository with your GitHub repository as its origin'
-  'issue:List, view, create and edit issues (gh issue)'
-  "merge:Merge a pull request locally, with the message GitHub's merge button uses"
-  'pr:List, view and check out pull requests (gh pr)'
+  'issue:List, view and create issues'
+  "merge:Merge a pull request locally, as GitHub's merge button would"
+  'pr:List, view and check out pull requests'
   'pull-request:Open a pull request for the current branch'
   'push:Push to several remotes at once'
-  'release:List, view, create, edit, upload and download releases (gh release)'
-  'remote:Add or change a remote by its GitHub OWNER[/REPO] name'
-  'submodule:Add a GitHub repository as a submodule by its [OWNER/]REPO name'
-  'sync:Fetch and fast-forward or delete local branches to match the remotes'
+  'release:List, view and create releases'
+  'remote:Add a remote by its GitHub name'
+  'submodule:Add a GitHub repository as a submodule by its name'
+  'sync:Update local branches from the remote and delete merged ones'
   'version:Show the versions of hub, git and gh'
 )
 # The commands git has too: _git offers them, and completes them with its own _git-CMD, which

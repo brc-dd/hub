@@ -115,21 +115,20 @@ load test_helper
 @test "hub gist --help and -h before the subcommand print hub's manual" {
   run hub gist --help
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit gists (gh gist).'
-  assert_line_equals 1 'Usage: hub gist [SUBCOMMAND] [GH-GIST-ARGS...]'
+  assert_manual gist
   run hub gist -h
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit gists (gh gist).'
+  assert_manual gist
   assert_gh_not_called
 }
 
 @test "hub gist -R or --repo with -h or --help as the value prints hub's manual" {
   run hub gist -R --help
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit gists (gh gist).'
+  assert_manual gist
   run hub gist --repo -h
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit gists (gh gist).'
+  assert_manual gist
   assert_gh_not_called
 }
 

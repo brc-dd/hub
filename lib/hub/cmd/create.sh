@@ -1,34 +1,75 @@
 # shellcheck shell=bash
-# Summary: Create a GitHub repository for this repository and add it as a remote.
-# Usage: hub create [-p | --public | --internal] [-d DESCRIPTION] [-h HOMEPAGE]
-#                   [--remote-name NAME] [--push] [-o] [-c] [[[HOST/]OWNER/]NAME]
+# NAME
+#     hub-create - Create a GitHub repository for this repository
 #
-# hub's own command: these are all of its options. gh repo create creates the repository on
-# GitHub, and git adds it to this repository as the remote origin, from any work tree, a linked
-# one included. The repository is private unless --public or --internal says otherwise, named
-# after the project or the top directory unless NAME is given (a .git suffix is dropped), owned
-# by you unless OWNER/NAME names an organization, and created on the default host (GH_HOST, else
-# the one host gh is logged in to, else github.com) unless HOST/OWNER/NAME or a repository URL
-# names one. The remote's URL follows gh's git_protocol. The name, the remote and, with --push,
-# the current branch are checked before gh runs.
+# SYNOPSIS
+#     hub create [-p | --public | --internal] [-d DESCRIPTION] [-h HOMEPAGE]
+#                [--remote-name NAME] [--push] [-o] [-c] [[[HOST/]OWNER/]NAME]
 #
-# Options:
-#   -p, --private                   Make the repository private (the default).
-#       --public                    Make it public.
-#       --internal                  Make it readable by every member of the enterprise.
-#   -d, --description DESCRIPTION   The repository's description.
-#   -h, --homepage HOMEPAGE         The repository's home page URL.
-#       --remote-name NAME          Name the remote NAME instead of origin.
-#       --push                      Push the current branch there and track it.
-#   -o, --browse                    Open https://HOST/OWNER/NAME in the browser.
-#   -c, --copy                      Copy that URL to the clipboard.
+# DESCRIPTION
+#     Creates a repository on GitHub with `gh repo create`, and adds it to the
+#     local repository as the remote `origin`.
 #
-# Exit status: git's or gh's when one fails, else the browser's or the clipboard tool's.
+#     The new repository is private unless `--public` or `--internal` says
+#     otherwise. It is named after the project, else after the top directory,
+#     unless NAME is given, and it is yours unless `OWNER/NAME` names an
+#     organization. A repository URL works too.
 #
-#   $ hub create --public --push dotfiles
-#   > gh repo create github.com/LOGIN/dotfiles --public
-#   > git remote add -- origin https://github.com/LOGIN/dotfiles.git
-#   > git push --set-upstream origin HEAD
+# OPTIONS
+#     -p, --private
+#         Make the repository private. This is the default.
+#
+#     --public
+#         Make it public.
+#
+#     --internal
+#         Make it readable by every member of the enterprise.
+#
+#     -d, --description DESCRIPTION
+#         The repository's description.
+#
+#     -h, --homepage HOMEPAGE
+#         The repository's home page URL.
+#
+#     --remote-name NAME
+#         Name the remote NAME instead of `origin`.
+#
+#     --push
+#         Push the current branch to the new repository and track it there.
+#
+#     -o, --browse
+#         Open the new repository in the browser.
+#
+#     -c, --copy
+#         Copy the new repository's URL to the clipboard.
+#
+# EXAMPLES
+#     Start a project and publish it:
+#
+#         $ git init && git add . && git commit -m 'And so, it begins.'
+#         $ hub create --public --push
+#         > gh repo create github.com/LOGIN/dotfiles --public
+#         > git remote add -- origin https://github.com/LOGIN/dotfiles.git
+#         > git push --set-upstream origin HEAD
+#
+#     Create a private repository in an organization:
+#
+#         $ hub create sinatra/recipes
+#         > gh repo create github.com/sinatra/recipes --private
+#         > git remote add -- origin https://github.com/sinatra/recipes.git
+#
+# NOTES
+#     The original hub created public repositories by default.
+#
+#     The name, the remote and, with `--push`, the current branch are checked
+#     before anything is created. The remote's URL follows gh's `git_protocol`.
+#     Any work tree will do, a linked one included, but not a bare repository.
+#
+# EXIT STATUS
+#     git's or gh's when one fails, else the browser's or the clipboard tool's.
+#
+# SEE ALSO
+#     hub-init(1), hub-delete(1), hub-fork(1), hub(1), gh-repo-create(1)
 
 hub_cmd_create() {
   local visibility=--private description='' homepage='' remote=origin push=0 browse=0 copy=0

@@ -119,9 +119,7 @@ https://github.com/jingweno/gh.git vendor/gh"
   superproject
   run hub submodule add -h
   assert_output_contains 'usage: git submodule'
-  run hub help submodule
+  run hub help hub-submodule
   assert_success
-  assert_line_equals 0 \
-    'Summary: Add a GitHub repository as a submodule by its [OWNER/]REPO name.'
-  assert_line_equals -1 "git's own manual: git submodule --help"
+  assert_manual submodule
 }

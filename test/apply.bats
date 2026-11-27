@@ -312,9 +312,8 @@ assert_downloaded() {
   assert_tmp_empty
 }
 
-@test "hub help apply prints hub's manual ending with git's" {
-  run hub help apply
+@test "hub help hub-apply prints hub's manual" {
+  run hub help hub-apply
   assert_success
-  assert_line_equals 0 'Summary: Apply the changes of a GitHub pull request, commit or comparison.'
-  assert_equals "${lines[${#lines[@]} - 1]}" "git's own manual: git apply --help"
+  assert_manual apply
 }

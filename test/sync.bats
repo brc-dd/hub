@@ -936,7 +936,7 @@ Updated branch main (was $(short "$was_main"))."
   run hub sync origin upstream
   assert_status 1
   assert_line_equals 0 'hub sync: unexpected argument: upstream'
-  assert_line_equals 1 'Usage: hub sync [REMOTE]'
+  assert_line_equals 1 'usage: hub sync [REMOTE]'
   run hub sync -q
   assert_status 1
   assert_line_equals 0 'hub sync: unknown option: -q'
@@ -976,13 +976,11 @@ Updated branch main (was $(short "$was_main"))."
 @test "hub sync --help and hub help sync print its manual" {
   run hub sync --help
   assert_success
-  assert_line_equals 0 \
-    'Summary: Fetch and fast-forward or delete local branches to match the remotes.'
-  assert_line_equals 1 'Usage: hub sync [REMOTE]'
+  assert_manual sync
   run hub sync -h
   assert_success
-  assert_line_equals 1 'Usage: hub sync [REMOTE]'
+  assert_manual sync
   run hub help sync
   assert_success
-  assert_line_equals 1 'Usage: hub sync [REMOTE]'
+  assert_manual sync
 }

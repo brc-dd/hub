@@ -18,10 +18,13 @@ hub::die() {
   exit 1
 }
 
-# hub::usage_error MSG : the error line, then the module's Usage lines, on stderr; exit 1.
+# hub::usage_error MSG : the error line, then the manual's SYNOPSIS as usage, on stderr; exit 1.
 hub::usage_error() {
   _hub_core_say "$1"
-  hub::module_doc "$HUB_LIB/cmd/$HUB_COMMAND.sh" | sed -n '/^Usage:/,/^$/{/./p;}' >&2
+  hub::module_doc "$HUB_LIB/cmd/$HUB_COMMAND.sh" | awk '
+    /^SYNOPSIS$/ { synopsis = 1; next }
+    synopsis && /^$/ { exit }
+    synopsis { print (n++ ? "       " : "usage: ") substr($0, 5) }' >&2
   exit 1
 }
 
@@ -34,8 +37,12 @@ hub::usage() {
   exit 0
 }
 
-# hub::module_doc FILE : the leading # lines of FILE without "# ", shellcheck lines skipped.
-hub::module_doc() { sed -n '/^#/!q; /^# shellcheck /d; s/^#//; s/^ //; p' "$1"; }
+# hub::module_doc FILE : the manual: the leading # lines of FILE without "# ", less the shebang
+# and shellcheck lines.
+hub::module_doc() { sed -n '/^#/!q; /^#!/d; /^# shellcheck /d; s/^#//; s/^ //; p' "$1"; }
+
+# hub::summary FILE : the summary of the manual in FILE, from its NAME section.
+hub::summary() { sed -n '/^# NAME$/{n;s/^#  *[^ ]* - //p;q;}' "$1"; }
 
 # hub::quote ARGS... : the words on one line, each quoted with printf %q.
 hub::quote() {
@@ -470,7 +477,9 @@ hub::download_patches() {
   local format=$1 indexes=$2 tmp i n=0 endpoint escape rc
   shift 2
   HUB_ARGS=("$@")
-  tmp=$(mktemp -d "${TMPDIR:-/tmp}/hub-$HUB_COMMAND.XXXXXX") || exit 1
+  # macOS ends TMPDIR in a slash.
+  tmp=${TMPDIR:-/tmp}
+  tmp=$(mktemp -d "${tmp%/}/hub-$HUB_COMMAND.XXXXXX") || exit 1
   # shellcheck disable=SC2064  # the path is expanded now, quoted
   trap "rm -rf -- $(printf '%q' "$tmp")" EXIT
   for i in $indexes; do

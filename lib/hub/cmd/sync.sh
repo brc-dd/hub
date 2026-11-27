@@ -1,44 +1,69 @@
 # shellcheck shell=bash
-# Summary: Fetch and fast-forward or delete local branches to match the remotes.
-# Usage: hub sync [REMOTE]
+# NAME
+#     hub-sync - Update local branches from the remote and delete merged ones
 #
-# hub's own command: it takes no options. Fetches REMOTE (default: the project's remote,
-# upstream before github and origin) and every other remote a local branch tracks, with git
-# fetch --prune and your fetch settings, then goes through the local branches: the current one
-# after the others, and those that track a local branch at the end, each after the branch it
-# tracks:
+# SYNOPSIS
+#     hub sync [REMOTE]
 #
-#   the default branch, behind REMOTE's      fast-forwarded from REMOTE, whatever it tracks
-#   behind its upstream                      fast-forwarded
-#   ahead of its upstream, or diverged       left alone, with a warning
-#   upstream deleted, merged into REMOTE's   deleted (the current branch is first switched
-#     default branch                           to the default branch, when that exists here)
-#   upstream deleted, its pull request       deleted the same way (a squash or rebase merge)
-#     merged at the branch's tip
-#   upstream deleted, not merged             left alone, with a warning
+# DESCRIPTION
+#     Fetches REMOTE and every other remote that a local branch tracks, with
+#     `git fetch --prune`, then brings the local branches in line:
 #
-# Symbolic refs and branches without an upstream, other than the default branch, are left alone.
-# A branch whose upstream is a local branch, or on a remote that could not be fetched, is never
-# deleted. A squash or rebase merge leaves a branch out of the default branch's history, so for
-# a GitHub remote hub asks gh for a merged pull request from that branch whose head is the
-# branch's tip; a branch with commits past that head stays, and so does every such branch
-# without gh or without its answer. The default branch is held against its own upstream only
-# when it has commits that REMOTE's lacks. Local commits are never discarded:
-# a branch checked out in another work tree is left alone with a warning, and git refuses
-# non-fast-forwards and shows its message. A branch that is not checked out moves by a fetch
-# from the repository itself, which settings against local paths (protocol.file.allow,
-# GIT_ALLOW_PROTOCOL) do not stop. The default branch is refs/remotes/REMOTE/HEAD, else gh's
-# answer for a GitHub remote; when neither knows it, no branch is deleted. git fetch creates
-# that ref from git 2.48 on; with an older git, git remote set-head REMOTE --auto creates it
-# once, and it corrects it with any git. sync tries every branch and exits 1 when a fetch of
-# another tracked remote, an update or a deletion failed; a failed fetch of REMOTE stops it with
-# git's status.
+#         behind its upstream               fast-forwarded
+#         ahead of it, or diverged          left alone, with a warning
+#         upstream deleted, and merged      deleted
+#         upstream deleted, not merged      left alone, with a warning
 #
-#   $ hub sync
-#   > git fetch --prune --quiet -- upstream
-#   > git fetch --prune --quiet -- origin
-#   Deleted branch fix-typo (was 5d6e7f8).
-#   Updated branch main (was 1a2b3c4).
+#     REMOTE defaults to the project's remote: `upstream`, else `github`, else
+#     `origin`. The default branch follows REMOTE even when it tracks another
+#     remote, as in a clone of your fork.
+#
+#     A branch counts as merged when the default branch of REMOTE contains it,
+#     or when GitHub merged a pull request from it at exactly the commit the
+#     branch is at. The second rule finds branches merged by squash or rebase;
+#     hub asks gh for it.
+#
+#     Local commits are never discarded.
+#
+# EXAMPLES
+#     After a pull request was merged and its branch deleted on GitHub:
+#
+#         $ hub sync
+#         > git fetch --prune --quiet -- origin
+#         Deleted branch fix-typo (was 5d6e7f8).
+#         Updated branch main (was 1a2b3c4).
+#
+#     In a clone of your fork, update from the project and keep the fork's
+#     branches current:
+#
+#         $ hub sync
+#         > git fetch --prune --quiet -- upstream
+#         > git fetch --prune --quiet -- origin
+#
+# NOTES
+#     When the branch to delete is the current one, hub first switches to the
+#     default branch. A branch with commits past its merged pull request's
+#     head stays, and without gh or its answer so does every branch that the
+#     default branch does not contain.
+#
+#     Never deleted: a branch whose upstream is a local branch, or is on a
+#     remote that could not be fetched. Left alone: branches without an
+#     upstream, other than the default branch; symbolic refs; and, with a
+#     warning, a branch checked out in another work tree.
+#
+#     The default branch is read from `refs/remotes/REMOTE/HEAD`, else from gh
+#     for a GitHub remote. When neither knows it, nothing is deleted. git
+#     creates that ref on fetch from 2.48 on; `git remote set-head REMOTE
+#     --auto` creates or corrects it with any git.
+#
+# EXIT STATUS
+#     1 when a fetch of another tracked remote, an update or a deletion
+#     failed, or when a branch that is behind is checked out in another work
+#     tree; hub still goes through every branch. A failed fetch of REMOTE stops
+#     hub with git's status.
+#
+# SEE ALSO
+#     hub-fetch(1), hub-pull-request(1), hub(1), git-fetch(1), gh-repo-sync(1)
 
 hub_cmd_sync() {
   local remote='' default='' current='' failed=0 line name oid symref tracked upstream track r there

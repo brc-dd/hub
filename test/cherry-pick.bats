@@ -517,11 +517,10 @@ https://git.example.com/jingweno/app.git abcdef1234567890abcdef1234567890abcdef1
   assert_gh_not_called
 }
 
-@test "hub help cherry-pick prints hub's manual, ending with the pointer to git's" {
-  run hub help cherry-pick
+@test "hub help hub-cherry-pick prints hub's manual" {
+  run hub help hub-cherry-pick
   assert_success
-  assert_line_equals 0 'Summary: Cherry-pick a commit from its GitHub URL.'
-  assert_line_equals -1 "git's own manual: git cherry-pick --help"
+  assert_manual cherry-pick
 }
 
 @test "hub --noop cherry-pick looks the id up and prints the fetch and the pick" {

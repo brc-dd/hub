@@ -350,7 +350,7 @@ gh repo create github.com/mislav/work --private"
 
 @test "hub create refuses unknown options, gh's own options and extra arguments" {
   make_repo work
-  local word usage='Usage: hub create [-p | --public | --internal] [-d DESCRIPTION]'
+  local word usage='usage: hub create [-p | --public | --internal] [-d DESCRIPTION]'
   usage+=' [-h HOMEPAGE]'
   for word in --clone -r --source=. --template=x -y --push=1; do
     run hub create "$word"
@@ -415,12 +415,8 @@ gh repo create github.com/mislav/work --private"
   make_repo work
   run hub create --help
   assert_success
-  assert_line_equals 0 \
-    'Summary: Create a GitHub repository for this repository and add it as a remote.'
-  assert_line_equals 1 \
-    'Usage: hub create [-p | --public | --internal] [-d DESCRIPTION] [-h HOMEPAGE]'
-  assert_output_contains \
-    '      --internal                  Make it readable by every member of the enterprise.'
+  assert_manual create
+  assert_output_contains 'Make it readable by every member of the enterprise.'
   assert_output_lacks 'organization only'
   assert_gh_not_called
 }

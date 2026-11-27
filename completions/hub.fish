@@ -46,45 +46,38 @@ end
 complete -c hub -n __hub_needs_command -a alias -d 'Show how to make git run hub'
 complete -c hub -n __hub_needs_command -a am \
     -d 'Apply the commits of a GitHub pull request, commit or comparison'
-complete -c hub -n __hub_needs_command -a api \
-    -d 'Make an authenticated GitHub API request (gh api)'
+complete -c hub -n __hub_needs_command -a api -d 'Make an authenticated GitHub API request'
 complete -c hub -n __hub_needs_command -a apply \
     -d 'Apply the changes of a GitHub pull request, commit or comparison'
 complete -c hub -n __hub_needs_command -a browse -d 'Open a GitHub repository in the web browser'
-complete -c hub -n __hub_needs_command -a checkout \
-    -d 'Check out a pull request, or run git checkout'
-complete -c hub -n __hub_needs_command -a cherry-pick -d 'Cherry-pick a commit from its GitHub URL'
+complete -c hub -n __hub_needs_command -a checkout -d 'Check out a pull request by its URL'
+complete -c hub -n __hub_needs_command -a cherry-pick -d 'Cherry-pick a commit by its GitHub URL'
 complete -c hub -n __hub_needs_command -a ci-status -d 'Show the CI status of a commit'
-complete -c hub -n __hub_needs_command -a clone \
-    -d 'Clone a GitHub repository by its [OWNER/]REPO name'
+complete -c hub -n __hub_needs_command -a clone -d 'Clone a GitHub repository by its name'
 complete -c hub -n __hub_needs_command -a compare \
     -d 'Open a GitHub compare page for a branch or a range'
-complete -c hub -n __hub_needs_command -a create \
-    -d 'Create a GitHub repository for this repository and add it as a remote'
+complete -c hub -n __hub_needs_command -a create -d 'Create a GitHub repository for this repository'
 complete -c hub -n __hub_needs_command -a delete -d 'Delete a repository on GitHub'
-complete -c hub -n __hub_needs_command -a fetch \
-    -d "Fetch from GitHub users' copies of the project, adding their remotes"
+complete -c hub -n __hub_needs_command -a fetch -d "Fetch from other users' copies of the project"
 complete -c hub -n __hub_needs_command -a fork \
     -d 'Fork the project on GitHub and add the fork as a remote'
-complete -c hub -n __hub_needs_command -a gist -d 'List, view, create and edit gists (gh gist)'
-complete -c hub -n __hub_needs_command -a help -d "Show git's help and hub's commands"
+complete -c hub -n __hub_needs_command -a gist -d 'List, view and create gists'
+complete -c hub -n __hub_needs_command -a help -d 'Show the manual of a command'
 complete -c hub -n __hub_needs_command -a init \
     -d 'Create a repository with your GitHub repository as its origin'
-complete -c hub -n __hub_needs_command -a issue -d 'List, view, create and edit issues (gh issue)'
+complete -c hub -n __hub_needs_command -a issue -d 'List, view and create issues'
 complete -c hub -n __hub_needs_command -a merge \
-    -d "Merge a pull request locally, with the message GitHub's merge button uses"
-complete -c hub -n __hub_needs_command -a pr -d 'List, view and check out pull requests (gh pr)'
+    -d "Merge a pull request locally, as GitHub's merge button would"
+complete -c hub -n __hub_needs_command -a pr -d 'List, view and check out pull requests'
 complete -c hub -n __hub_needs_command -a pull-request \
     -d 'Open a pull request for the current branch'
 complete -c hub -n __hub_needs_command -a push -d 'Push to several remotes at once'
-complete -c hub -n __hub_needs_command -a release \
-    -d 'List, view, create, edit, upload and download releases (gh release)'
-complete -c hub -n __hub_needs_command -a remote \
-    -d 'Add or change a remote by its GitHub OWNER[/REPO] name'
+complete -c hub -n __hub_needs_command -a release -d 'List, view and create releases'
+complete -c hub -n __hub_needs_command -a remote -d 'Add a remote by its GitHub name'
 complete -c hub -n __hub_needs_command -a submodule \
-    -d 'Add a GitHub repository as a submodule by its [OWNER/]REPO name'
+    -d 'Add a GitHub repository as a submodule by its name'
 complete -c hub -n __hub_needs_command -a sync \
-    -d 'Fetch and fast-forward or delete local branches to match the remotes'
+    -d 'Update local branches from the remote and delete merged ones'
 complete -c hub -n __hub_needs_command -a version -d 'Show the versions of hub, git and gh'
 
 complete -c hub -n '__hub_using alias' -s s -d 'Print only the alias, for eval'

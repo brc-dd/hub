@@ -119,7 +119,7 @@ $page/feature"
     run hub compare "$range"
     assert_status 1
     assert_line_equals 0 "hub compare: not a range: $range"
-    assert_line_equals 1 'Usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+    assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
   done
   assert_equals "$(opened)" ''
 }
@@ -129,7 +129,7 @@ $page/feature"
   run hub compare -b develop a..b
   assert_status 1
   assert_line_equals 0 'hub compare: use either -b BASE or a range, not both: a..b'
-  assert_line_equals 1 'Usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+  assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
   run hub compare -b develop a...b
   assert_status 1
   assert_line_equals 0 'hub compare: use either -b BASE or a range, not both: a...b'
@@ -169,11 +169,10 @@ $page/feature"
 @test "hub compare --help prints its manual" {
   run hub compare --help
   assert_success
-  assert_line_equals 0 'Summary: Open a GitHub compare page for a branch or a range.'
-  assert_line_equals 1 'Usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+  assert_manual compare
   run hub compare -h
   assert_success
-  assert_line_equals 0 'Summary: Open a GitHub compare page for a branch or a range.'
+  assert_manual compare
 }
 
 @test "hub compare uses GH_REPO, outside a repository too" {
@@ -394,6 +393,6 @@ $page/feature"
   run hub compare $'a\n..'
   assert_status 1
   assert_line_equals 0 "hub compare: not a range: \$'a\\n..'"
-  assert_line_equals 1 'Usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
+  assert_line_equals 1 'usage: hub compare [-u] [-c] [-b BASE] [OWNER] [[START...]END]'
   assert_equals "$(opened)" ''
 }

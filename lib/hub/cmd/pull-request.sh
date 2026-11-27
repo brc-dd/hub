@@ -1,45 +1,109 @@
 # shellcheck shell=bash
-# Summary: Open a pull request for the current branch.
-# Usage: hub pull-request [-fpdoc] [-b [OWNER[/REPO]:]BASE] [-h [OWNER:]HEAD] [-m MESSAGE]...
-#                         [-F FILE] [-e | --no-edit] [-r LIST] [-a LIST] [-M MILESTONE] [-l LIST]
-#                         [--no-maintainer-edits]
+# NAME
+#     hub-pull-request - Open a pull request for the current branch
 #
-# hub's own command: these are all of its options. Runs gh pr create in the project, or in
-# OWNER's copy of it with -b OWNER:BASE. Without -h the head is the current branch, under its
-# own name, in the repository it pushes to: branch.BRANCH.pushRemote, remote.pushDefault, an
-# upstream of its own name, the only remote, your fork, then origin. It must be pushed there
-# already, unless -p pushes it or -f skips the check. Without -b, gh picks the base:
-# branch.BRANCH.gh-merge-base (gh 2.64 and later), else the default branch.
+# SYNOPSIS
+#     hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [-m MESSAGE]... [-F FILE]
+#                      [-e | --no-edit] [-r USERS] [-a USERS] [-M MILESTONE]
+#                      [-l LABELS] [--no-maintainer-edits]
 #
-# The first paragraph of the message is the title, the rest is the body. Without -m, -F, -e or
-# --no-edit, gh asks for them, which needs a terminal and gh's prompts enabled (GH_PROMPT_DISABLED
-# unset, gh config prompt not disabled), as -e does.
+# DESCRIPTION
+#     Opens a pull request with `gh pr create`, from the current branch into the
+#     project's default branch.
 #
-# Options:
-#   -m, --message MESSAGE       A paragraph of the message; repeat it for more.
-#   -F, --file FILE             Read the message from FILE (- is standard input).
-#   -e, --edit                  Write the message in gh's editor (in a terminal), from -m or -F.
-#       --no-edit               Take the message from the first commit (gh's --fill-first).
-#   -b, --base BASE             The branch to merge into: BRANCH, OWNER:BRANCH or OWNER/REPO:BRANCH.
-#   -h, --head HEAD             The branch with the changes, BRANCH or OWNER:BRANCH; not checked.
-#   -p, --push                  Push the current branch first.
-#   -f, --force                 Skip the check that the current branch is pushed.
-#   -d, --draft                 Open it as a draft.
-#   -r, --reviewer LIST         Request reviews from these users or ORG/TEAMs (comma-separated).
-#   -a, --assign LIST           Assign these users (comma-separated).
-#   -M, --milestone MILESTONE   Add it to this milestone.
-#   -l, --labels LIST           Add these labels (comma-separated).
-#       --no-maintainer-edits   Do not let maintainers push to the head branch.
-#   -o, --browse                Open the pull request in the browser.
-#   -c, --copy                  Copy the pull request's URL.
+#     The branch must be pushed already, unless `-p` pushes it or `-f` skips the
+#     check. hub names the head for gh: the branch, in the repository it pushes
+#     to, written `OWNER:BRANCH` when that is a fork.
 #
-# Exit status: git's or gh's when one fails, else the browser's or the clipboard tool's.
+#     The first paragraph of the message is the title and the rest is the body.
+#     Without `-m`, `-F`, `-e` or `--no-edit`, gh asks for both, which needs a
+#     terminal.
 #
-#   $ hub pull-request -p -m 'Fix the bug'
-#   > git push --set-upstream -- origin HEAD:refs/heads/feature
-#   > gh pr create --repo github.com/mislav/dotfiles --head feature --title 'Fix the bug' --body ''
-#   $ hub pull-request -b alice:main -F message.txt -r bob
-#   > gh pr create --repo github.com/alice/dotfiles --base main --head mislav:feature ...
+# OPTIONS
+#     -m, --message MESSAGE
+#         A paragraph of the message. Repeat it for more paragraphs.
+#
+#     -F, --file FILE
+#         Read the message from FILE; `-` is standard input.
+#
+#     -e, --edit
+#         Write the message in your editor, starting from `-m` or `-F`.
+#
+#     --no-edit
+#         Take the message from the branch's first commit.
+#
+#     -b, --base BASE
+#         The branch to merge into: `BRANCH`, `OWNER:BRANCH` for OWNER's copy
+#         of the project, or `OWNER/REPO:BRANCH`.
+#
+#     -h, --head HEAD
+#         The branch with the changes, `BRANCH` or `OWNER:BRANCH`, instead of
+#         the current branch. It is not checked.
+#
+#     -p, --push
+#         Push the current branch first.
+#
+#     -f, --force
+#         Skip the check that the current branch is pushed.
+#
+#     -d, --draft
+#         Open the pull request as a draft.
+#
+#     -r, --reviewer USERS
+#         Request reviews from these users or `ORG/TEAM`s, separated by commas.
+#
+#     -a, --assign USERS
+#         Assign these users, separated by commas.
+#
+#     -M, --milestone MILESTONE
+#         Add the pull request to this milestone, by name.
+#
+#     -l, --labels LABELS
+#         Add these labels, separated by commas.
+#
+#     --no-maintainer-edits
+#         Do not let the project's maintainers push to the head branch.
+#
+#     -o, --browse
+#         Open the new pull request in the browser.
+#
+#     -c, --copy
+#         Copy the new pull request's URL to the clipboard.
+#
+# EXAMPLES
+#     Push the branch and open a pull request for it:
+#
+#         $ hub pull-request -p -m 'Fix the bug'
+#         > git push --set-upstream -- origin HEAD:refs/heads/feature
+#         > gh pr create --repo github.com/mislav/dotfiles --head feature \
+#             --title 'Fix the bug' --body ''
+#
+#     From your fork into another branch, with a message from a file:
+#
+#         $ hub pull-request -b develop -F message.md -r bob
+#         > gh pr create --repo github.com/rails/rails --base develop \
+#             --head mislav:feature --title TITLE --body BODY --reviewer bob
+#
+#     With explicit base and head:
+#
+#         $ hub pull-request -b rails:main -h mislav:feature -m 'Fix the bug'
+#
+# NOTES
+#     Where a branch pushes is described in hub(1). When hub cannot tell, name
+#     the head with `-h`.
+#
+#     Without `-b`, gh picks the base: the branch's `gh-merge-base` setting,
+#     else the default branch. `-p` cannot be combined with `-h`, and `-e`
+#     needs a terminal.
+#
+#     The original hub's `-i ISSUE` is not supported: mention the issue in the
+#     message instead.
+#
+# EXIT STATUS
+#     git's or gh's when one fails, else the browser's or the clipboard tool's.
+#
+# SEE ALSO
+#     hub-pr(1), hub-compare(1), hub-ci-status(1), hub(1), gh-pr-create(1)
 
 hub_cmd_pull_request() {
   local push=0 force=0 edit=0 no_edit=0 browse=0 copy=0 draft=0 no_maintainer=0 have_file=0

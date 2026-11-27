@@ -423,10 +423,8 @@ setup_push() {
   assert_equals "$(server_branches mislav/two)" main
 }
 
-@test "hub help push prints the manual, which points at git's" {
-  run hub help push
+@test "hub help hub-push prints hub's manual" {
+  run hub help hub-push
   assert_success
-  assert_line_equals 0 'Summary: Push to several remotes at once.'
-  assert_line_equals 1 'Usage: hub push REMOTE1,REMOTE2[,...] [GIT-PUSH-ARGS...]'
-  assert_equals "${lines[${#lines[@]} - 1]}" "git's own manual: git push --help"
+  assert_manual push
 }

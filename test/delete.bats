@@ -127,7 +127,7 @@ load test_helper
   run hub delete
   assert_status 1
   assert_line_equals 0 'hub delete: name the repository to delete'
-  assert_line_equals 1 'Usage: hub delete [-y] [[HOST/]OWNER/]NAME'
+  assert_line_equals 1 'usage: hub delete [-y] [[HOST/]OWNER/]NAME'
   run hub delete -y octo/a octo/b
   assert_status 1
   assert_line_equals 0 'hub delete: unexpected argument: octo/b'
@@ -136,7 +136,7 @@ load test_helper
     run hub delete "${option%%:*}" octo/site
     assert_status 1
     assert_line_equals 0 "hub delete: unknown option: ${option#*:}"
-    assert_line_equals 1 'Usage: hub delete [-y] [[HOST/]OWNER/]NAME'
+    assert_line_equals 1 'usage: hub delete [-y] [[HOST/]OWNER/]NAME'
   done
   assert_gh_not_called
 }
@@ -181,13 +181,13 @@ load test_helper
 @test "hub delete --help prints its manual with the scope it needs" {
   run hub delete --help
   assert_success
-  assert_line_equals 0 'Summary: Delete a repository on GitHub.'
+  assert_manual delete
   assert_output_contains 'gh auth refresh -s delete_repo'
   run hub delete -h octo/site
   assert_success
-  assert_line_equals 0 'Summary: Delete a repository on GitHub.'
+  assert_manual delete
   run hub help delete
   assert_success
-  assert_line_equals 0 'Summary: Delete a repository on GitHub.'
+  assert_manual delete
   assert_gh_not_called
 }

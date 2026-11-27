@@ -59,7 +59,7 @@ in_terminal() {
 }
 
 DOTFILES='pr create --repo github.com/mislav/dotfiles'
-USAGE='Usage: hub pull-request [-fpdoc] [-b [OWNER[/REPO]:]BASE] [-h [OWNER:]HEAD] [-m MESSAGE]...'
+USAGE='usage: hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [-m MESSAGE]... [-F FILE]'
 
 stub_create() { stub_gh 'pr create *' 'https://github.com/mislav/dotfiles/pull/1'; }
 
@@ -301,7 +301,7 @@ stub_pulls() {
     assert_status 1
     assert_line_equals 0 \
       "hub pull-request: not a base: $shown (use -b [OWNER[/REPO]:]BRANCH)"
-    assert_output_contains 'Usage: hub pull-request'
+    assert_output_contains 'usage: hub pull-request'
   done
   assert_gh_not_called
   assert_equals "$(server_branches mislav/dotfiles)" main
@@ -876,6 +876,6 @@ stub_pulls() {
 @test "hub pull-request --help prints the manual" {
   run hub pull-request --help
   assert_success
-  assert_line_equals 0 'Summary: Open a pull request for the current branch.'
+  assert_manual pull-request
   assert_gh_not_called
 }

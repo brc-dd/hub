@@ -1,25 +1,45 @@
 # shellcheck shell=bash
-# Summary: Create a repository with your GitHub repository as its origin.
-# Usage: hub init -g [GIT-INIT-OPTIONS...] [DIR]
+# NAME
+#     hub-init - Create a repository with your GitHub repository as its origin
 #
-# A git command hub extends: git init's options apply. With -g, hub runs git init without it,
-# then adds the remote origin for LOGIN/NAME on the default host (GH_HOST, else the one host gh
-# is logged in to, else github.com). LOGIN is your login, and NAME is the name of the directory,
-# DIR or the current one, without a .git suffix. Nothing is created on GitHub: hub create does
-# that. The URL uses gh's git_protocol for the host (gh config set git_protocol ssh), else
-# https. Without -g, this is plain git init.
+# SYNOPSIS
+#     hub init -g [GIT-INIT-OPTIONS...] [DIR]
 #
-# Options:
-#   -g   Add the remote origin for your GitHub repository of the directory's name.
+# DESCRIPTION
+#     Extends `git init`. With `-g`, hub runs `git init`, then adds the remote
+#     `origin` for `LOGIN/NAME`: your login, and the name of the directory, DIR
+#     or the current one. Without `-g` this is plain `git init`.
 #
-#   $ hub init -g
-#   > git init
-#   > git remote add -- origin https://github.com/LOGIN/NAME.git
-#   $ hub init -g -b main dotfiles
-#   > git init -b main dotfiles
-#   > git -C dotfiles remote add -- origin https://github.com/LOGIN/dotfiles.git
+#     Nothing is created on GitHub: `hub create` does that.
 #
-# git's own manual: git init --help
+# OPTIONS
+#     -g
+#         Add the remote `origin` for your GitHub repository of the
+#         directory's name.
+#
+#     Every option of `git init` is accepted.
+#
+# EXAMPLES
+#     Turn the current directory into a repository:
+#
+#         $ hub init -g
+#         > git init
+#         > git remote add -- origin https://github.com/LOGIN/NAME.git
+#
+#     Start a new project in its own directory:
+#
+#         $ hub init -g -b main dotfiles
+#         > git init -b main dotfiles
+#         > git -C dotfiles remote add -- origin \
+#             https://github.com/LOGIN/dotfiles.git
+#
+# NOTES
+#     The repository is on the default host, and the URL follows gh's
+#     `git_protocol`. A `.git` suffix of the directory's name is dropped, and
+#     characters GitHub does not take in a name become hyphens.
+#
+# SEE ALSO
+#     hub-create(1), hub-remote(1), hub(1), git-init(1)
 
 hub_cmd_init() {
   local valued='--template --separate-git-dir --object-format --ref-format -b --initial-branch'

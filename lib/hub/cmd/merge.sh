@@ -1,22 +1,42 @@
 # shellcheck shell=bash
-# Summary: Merge a pull request locally, with the message GitHub's merge button uses.
-# Usage: hub merge [GIT-MERGE-OPTIONS...] PULL-REQUEST-URL
+# NAME
+#     hub-merge - Merge a pull request locally, as GitHub's merge button would
 #
-# A git command hub extends: git merge's options apply. The pull request's head is fetched from
-# its repository (through a remote that points at it, else its URL), without tags and without
-# updating any branch, and merged into the current branch with --no-ff and the message "Merge
-# pull request #N from OWNER/BRANCH" followed by the title. --ff, --no-ff or --ff-only replace
-# hub's --no-ff; -m, -F or --no-message replace its message; --squash leaves both out. The pull
-# request is merged alone: any other operand is an error. Nothing is pushed (gh pr merge merges
-# on GitHub). Without a pull request URL, or with --abort, --quit or --continue, this is plain
-# git merge; so is a URL of only some of the pull request's changes (.../pull/N/commits/SHA,
-# .../pull/N/files/SHA) or of its patch.
+# SYNOPSIS
+#     hub merge [GIT-MERGE-OPTIONS...] PULL-REQUEST-URL
 #
-#   $ hub merge https://github.com/jingweno/gh/pull/73
-#   > git fetch --quiet --no-tags --refmap= -- origin refs/pull/73/head
-#   > git merge --no-ff -m 'Merge pull request #73 from jingweno/feature' -m TITLE FULL-SHA
+# DESCRIPTION
+#     Extends `git merge`. With the URL of a pull request, hub fetches its head
+#     and merges it into the current branch with `--no-ff` and the message of
+#     GitHub's merge button: "Merge pull request #N from OWNER/BRANCH", then the
+#     title. Without such a URL this is plain `git merge`.
 #
-# git's own manual: git merge --help
+#     Nothing is pushed. GitHub marks the pull request as merged once you push
+#     the merge to its base branch. `gh pr merge` merges on GitHub instead.
+#
+#     Every option of `git merge` is accepted. `--ff`, `--no-ff` and
+#     `--ff-only` take the place of hub's `--no-ff`; `-m`, `-F` and
+#     `--no-message` take the place of its message; `--squash` leaves both out.
+#
+# EXAMPLES
+#     Merge a pull request into the current branch:
+#
+#         $ hub merge https://github.com/jingweno/gh/pull/73
+#         > git fetch --quiet --no-tags --refmap= -- origin refs/pull/73/head
+#         > git merge --no-ff -m 'Merge pull request #73 from jingweno/feature' \
+#             -m TITLE FULL-SHA
+#
+# NOTES
+#     The head is fetched through a remote that points at the pull request's
+#     repository, else from its URL, without tags and without moving any
+#     branch. A pull request is merged alone: another operand is an error.
+#
+#     These are git's: a line with `--abort`, `--quit` or `--continue`, and a
+#     URL that names only some of the pull request's changes
+#     (`.../pull/N/commits/SHA`, `.../pull/N/files/SHA`) or its patch.
+#
+# SEE ALSO
+#     hub-checkout(1), hub-am(1), hub-pr(1), git-merge(1), gh-pr-merge(1)
 
 hub_cmd_merge() {
   local valued='-m --message -F --file -s --strategy -X --strategy-option --into-name --cleanup'

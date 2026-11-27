@@ -1,28 +1,58 @@
 # shellcheck shell=bash
-# Summary: Open a GitHub repository in the web browser.
-# Usage: hub browse [-u] [-c] [[[HOST/]OWNER/]REPO | --] [SUBPAGE]
+# NAME
+#     hub-browse - Open a GitHub repository in the web browser
 #
-# hub's own command: these are all of its options. Opens https://HOST/OWNER/REPO/SUBPAGE.
-# The repository is OWNER/REPO, HOST/OWNER/REPO or a URL; REPO alone is yours on the default
-# host; no repository, or --, is the current project. SUBPAGE is appended as given (issues,
-# pulls, wiki, commits, settings, actions, ...); tree alone is the front page.
+# SYNOPSIS
+#     hub browse [-u] [-c] [[[HOST/]OWNER/]REPO | --] [SUBPAGE]
 #
-# For the current project (not GH_REPO) with no SUBPAGE, tree or commits: when the current
-# branch is not the default branch and is on the remote it pushes to, the page is tree/BRANCH
-# or commits/BRANCH of the repository that remote pushes to. The default branch is read from
-# refs/remotes/REMOTE/HEAD of the project's remote; without it, every pushed branch counts as
-# another branch.
+# DESCRIPTION
+#     Opens `https://HOST/OWNER/REPO/SUBPAGE`. Without a repository, or with
+#     `--` in its place, the repository is the current project. `REPO` alone is
+#     one of your own, and a repository URL works too.
 #
-# Options:
-#   -u, --url    Print the URL instead of opening it.
-#   -c, --copy   Copy the URL to the clipboard instead of opening it; with -u, print and copy.
+#     SUBPAGE is added to the URL as typed: `issues`, `pulls`, `wiki`,
+#     `commits`, `settings`, `actions`, `pull/42` and so on.
 #
-# Exit status: the browser's or the clipboard tool's.
+#     On a branch other than the default one, the current project's front page
+#     and its `commits` page open at that branch, in the repository the branch
+#     pushes to, once the branch is pushed.
 #
-#   $ hub browse -- issues
-#   > open https://github.com/mislav/dotfiles/issues
-#   $ hub browse -u cli/cli releases
-#   https://github.com/cli/cli/releases
+# OPTIONS
+#     -u, --url
+#         Print the URL instead of opening it.
+#
+#     -c, --copy
+#         Copy the URL to the clipboard instead of opening it. With `-u`, print
+#         and copy.
+#
+# EXAMPLES
+#     Open the current project, or its issues:
+#
+#         $ hub browse
+#         > open https://github.com/mislav/dotfiles
+#         $ hub browse -- issues
+#         > open https://github.com/mislav/dotfiles/issues
+#
+#     Open another repository's wiki, or print the URL of its releases:
+#
+#         $ hub browse rbenv/ruby-build wiki
+#         > open https://github.com/rbenv/ruby-build/wiki
+#         $ hub browse -u cli/cli releases
+#         https://github.com/cli/cli/releases
+#
+# NOTES
+#     The default branch is read from `refs/remotes/REMOTE/HEAD` of the
+#     project's remote. Without that ref, every pushed branch counts as another
+#     branch.
+#
+#     With `GH_REPO` set, the branch is not looked at. `tree` alone as SUBPAGE
+#     is the front page.
+#
+# EXIT STATUS
+#     The browser's or the clipboard tool's.
+#
+# SEE ALSO
+#     hub-compare(1), hub(1), gh-browse(1)
 
 hub_cmd_browse() {
   local print=0 copy=0 dashdash=0 project host owner repo subpage url

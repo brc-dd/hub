@@ -466,12 +466,10 @@ git fetch --multiple alice -- bob'
   assert_gh_not_called
 }
 
-@test "hub help fetch prints hub's manual, ending with git's" {
-  run hub help fetch
+@test "hub help hub-fetch prints hub's manual" {
+  run hub help hub-fetch
   assert_success
-  local summary="Summary: Fetch from GitHub users' copies of the project, adding their remotes."
-  assert_line_equals 0 "$summary"
-  assert_equals "${lines[-1]}" "git's own manual: git fetch --help"
+  assert_manual fetch
 }
 
 @test "hub fetch takes the host, its protocol and the repository name from the project" {

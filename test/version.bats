@@ -41,7 +41,7 @@ load test_helper
   run hub version extra
   assert_status 1
   assert_line_equals 0 'hub version: unexpected argument: extra'
-  assert_line_equals 1 'Usage: hub version [--build-options]'
+  assert_line_equals 1 'usage: hub version [--build-options]'
   run hub version --build-options extra
   assert_status 1
   assert_line_equals 0 'hub version: unexpected argument: extra'
@@ -60,12 +60,12 @@ load test_helper
 @test "hub version --help prints its manual" {
   run hub version --help
   assert_success
-  assert_line_equals 0 'Summary: Show the versions of hub, git and gh.'
+  assert_manual version
   run hub version -h
   assert_success
-  assert_line_equals 0 'Summary: Show the versions of hub, git and gh.'
+  assert_manual version
   run hub version --build-options --help
   assert_success
-  assert_line_equals 0 'Summary: Show the versions of hub, git and gh.'
+  assert_manual version
   assert_gh_not_called
 }

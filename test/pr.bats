@@ -122,9 +122,8 @@ load test_helper
 @test "hub pr --help and -h before the subcommand print hub's manual" {
   run hub pr --help
   assert_success
-  assert_line_equals 0 'Summary: List, view and check out pull requests (gh pr).'
-  assert_line_equals 1 'Usage: hub pr [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-PR-ARGS...]'
-  assert_output_contains 'gh pr checkout PR -b BRANCH'
+  assert_manual pr
+  assert_output_contains 'gh pr checkout N -b BRANCH'
   local manual=$output
   local -a cases=('-h' '-R cli/cli --help' '-R cli/cli -h' '--repo=cli/cli -h' '-Rcli/cli --help')
   local words

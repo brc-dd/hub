@@ -1,18 +1,26 @@
 # shellcheck shell=bash
-# Summary: Show the versions of hub, git and gh.
-# Usage: hub version [--build-options]
-#        hub --version [--build-options]
+# NAME
+#     hub-version - Show the versions of hub, git and gh
 #
-# hub's own command: these are all of its options. Prints hub's version, then git's, then gh's
-# first version line when gh is installed.
+# SYNOPSIS
+#     hub version [--build-options]
+#     hub --version [--build-options]
 #
-# Options:
-#   --build-options   Also print git's build options (git --version --build-options).
+# DESCRIPTION
+#     Prints hub's version, then git's, then gh's when gh is installed.
 #
-#   $ hub version
-#   hub 0.1.0 (brc-dd/hub)
-#   git version 2.54.0
-#   gh version 2.103.3 (2026-10-01)
+# OPTIONS
+#     --build-options
+#         Also print git's build options.
+#
+# EXAMPLES
+#         $ hub version
+#         hub 0.3.0 (brc-dd/hub)
+#         git version 2.54.0
+#         gh version 2.103.3 (2026-10-26)
+#
+# SEE ALSO
+#     hub(1), git-version(1)
 
 hub_cmd_version() {
   local version

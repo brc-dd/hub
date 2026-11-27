@@ -262,7 +262,7 @@ status() {
   run hub ci-status --verbose=1
   assert_status 1
   assert_line_equals 0 'hub ci-status: unknown option: --verbose=1'
-  assert_line_equals 1 'Usage: hub ci-status [-v] [COMMIT]'
+  assert_line_equals 1 'usage: hub ci-status [-v] [COMMIT]'
   run hub ci-status main topic
   assert_status 1
   assert_line_equals 0 'hub ci-status: unexpected argument: topic'
@@ -282,7 +282,6 @@ status() {
 @test "hub ci-status --help prints its manual" {
   run hub ci-status --help
   assert_success
-  assert_line_equals 0 'Summary: Show the CI status of a commit.'
-  assert_line_equals 1 'Usage: hub ci-status [-v] [COMMIT]'
+  assert_manual ci-status
   assert_gh_not_called
 }

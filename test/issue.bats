@@ -163,27 +163,26 @@ load test_helper
 @test "hub issue --help and -h before the subcommand print hub's manual" {
   run hub issue --help
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
-  assert_line_equals 1 'Usage: hub issue [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-ISSUE-ARGS...]'
+  assert_manual issue
   run hub issue -h
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
+  assert_manual issue
   run hub issue -R cli/cli --help
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
+  assert_manual issue
   run hub issue -R cli/cli -h
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
+  assert_manual issue
   assert_gh_not_called
 }
 
 @test "hub issue -R or --repo with -h or --help as the value prints hub's manual" {
   run hub issue -R --help
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
+  assert_manual issue
   run hub issue --repo -h
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
+  assert_manual issue
   assert_gh_not_called
 }
 
@@ -209,7 +208,7 @@ load test_helper
 @test "hub help issue prints the same manual, naming gh's spellings" {
   run hub help issue
   assert_success
-  assert_line_equals 0 'Summary: List, view, create and edit issues (gh issue).'
+  assert_manual issue
   assert_output_contains 'gh issue edit N'
   assert_output_contains 'gh label list'
 }

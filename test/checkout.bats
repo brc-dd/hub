@@ -4,8 +4,7 @@
 load test_helper
 
 pr=https://github.com/rails/rails/pull/42
-usage="Usage: hub checkout [-b BRANCH] [-d | --detach] [--recurse-submodules] PULL-REQUEST-URL \
-[BRANCH]"
+usage='usage: hub checkout [-b BRANCH] [-d] [--recurse-submodules] PULL-REQUEST-URL'
 
 setup() {
   hub_test_setup

@@ -1,24 +1,42 @@
 # shellcheck shell=bash
-# Summary: Make an authenticated GitHub API request (gh api).
-# Usage: hub api ENDPOINT [GH-API-ARGS...]
+# NAME
+#     hub-api - Make an authenticated GitHub API request
 #
-# gh's command: gh api's options and output. hub hands every argument to gh api unchanged and in
-# order, -- and standard input included. gh picks the host: --hostname HOST, else GH_HOST, else
-# the one host it is logged in to, else github.com; hub 2.x's GITHUB_HOST reaches gh as GH_HOST
-# when GH_HOST is not set. gh fills {owner}, {repo} and {branch} from the current repository, but
-# they do not change the host: use --hostname on GitHub Enterprise. -h or --help as the first
-# argument prints this manual; anywhere else, gh's help (gh api --help describes the options).
+# SYNOPSIS
+#     hub api ENDPOINT [GH-API-ARGS...]
 #
-# hub 2.x's options in gh's spelling:
-#   api -t, api --flat              not supported; -t is gh's --template: shape output with --jq
-#   api --cache 600                 gh api --cache 600s (a duration with its unit)
-#   api --obey-ratelimit            not supported
-#   api --color                     not supported; gh colors JSON on a terminal
+# DESCRIPTION
+#     Runs `gh api` with every argument as typed, standard input included. The
+#     options and the output are gh's: see `gh api --help`.
 #
-#   $ hub api 'repos/{owner}/{repo}/releases' --jq '.[0].tag_name'
-#   > gh api repos/\{owner\}/\{repo\}/releases --jq .\[0\].tag_name
-#   $ hub api --hostname ghe.example.com graphql -f query=@q.graphql
-#   > gh api --hostname ghe.example.com graphql -f query=@q.graphql
+#     gh picks the host: `--hostname`, else `GH_HOST`, else the one host it is
+#     logged in to, else github.com. It fills `{owner}`, `{repo}` and `{branch}`
+#     in ENDPOINT from the current repository.
+#
+# EXAMPLES
+#     The tag of the latest release:
+#
+#         $ hub api 'repos/{owner}/{repo}/releases' --jq '.[0].tag_name'
+#
+#     A GraphQL query from a file, on a GitHub Enterprise host:
+#
+#         $ hub api --hostname ghe.example.com graphql -f query=@q.graphql
+#
+# NOTES
+#     `-h` or `--help` as the first argument prints this manual; anywhere else
+#     it is gh's help. On GitHub Enterprise, name the host with `--hostname`:
+#     the `{owner}` and `{repo}` that gh fills in do not change the host.
+#
+#     Options of the original hub that differ in gh:
+#
+#         api --flat, api -t      not supported; -t is gh's --template:
+#                                 shape the output with --jq
+#         api --cache 600         gh api --cache 600s (a duration with its unit)
+#         api --obey-ratelimit    not supported
+#         api --color             not supported; gh colors JSON on a terminal
+#
+# SEE ALSO
+#     hub(1), gh-api(1)
 
 hub_cmd_api() {
   case ${1-} in -h | --help) hub::usage ;; esac

@@ -47,20 +47,36 @@ parses_to() {
   assert_output_equals 'hub: no command yet'
   HUB_COMMAND=version run hub::usage_error 'unknown option: -x'
   assert_status 1
-  local usage=$'Usage: hub version [--build-options]\n       hub --version [--build-options]'
+  local usage=$'usage: hub version [--build-options]\n       hub --version [--build-options]'
   assert_output_equals "hub version: unknown option: -x"$'\n'"$usage"
   HUB_COMMAND=version run --separate-stderr hub::usage_error 'unknown option: -x'
   assert_output_equals ''
 }
 
 @test "module_doc prints the leading comment block and usage prints the module's" {
-  printf '%s\n' '# shellcheck shell=bash' '# shellcheck disable=SC2034  # a reason' \
-    '# Summary: A thing.' '# Usage: hub thing' '#' '#   $ hub thing' '' '# not this' >thing.sh
+  printf '%s\n' '#!/usr/bin/env bash' '# shellcheck shell=bash' \
+    '# shellcheck disable=SC2034  # a reason' '# NAME' '#     hub-thing - Do a thing' '#' \
+    '# SYNOPSIS' '#     hub thing' '' '# not this' >thing.sh
   run hub::module_doc thing.sh
-  assert_output_equals $'Summary: A thing.\nUsage: hub thing\n\n  $ hub thing'
+  assert_output_equals $'NAME\n    hub-thing - Do a thing\n\nSYNOPSIS\n    hub thing'
+  run hub::summary thing.sh
+  assert_output_equals 'Do a thing'
   HUB_COMMAND=version run hub::usage
   assert_success
   assert_output_equals "$(hub::module_doc "$HUB_LIB/cmd/version.sh")"
+}
+
+@test "usage_error prints every form of the synopsis, and its continuation lines aligned" {
+  mkdir -p lib/cmd
+  printf '%s\n' '# NAME' '#     hub-thing - Do a thing' '#' '# SYNOPSIS' \
+    '#     hub thing [-a] [-b VALUE]' '#               [--long-option]' '#     hub thing --all' \
+    '#' '# DESCRIPTION' '#     hub thing does it.' >lib/cmd/thing.sh
+  HUB_LIB=$PWD/lib HUB_COMMAND=thing run hub::usage_error 'unknown option: -x'
+  assert_status 1
+  assert_output_equals 'hub thing: unknown option: -x
+usage: hub thing [-a] [-b VALUE]
+                 [--long-option]
+       hub thing --all'
 }
 
 @test "quote prints the words on one line, quoted to paste back" {
