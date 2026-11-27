@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Summary: Add or change a remote by its GitHub OWNER[/REPO] name.
 # Usage: hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] NAME OWNER[/REPO]
-#        hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] USER
+#        hub remote add [-p] [GIT-REMOTE-ADD-OPTIONS...] USER[/REPO]
 #        hub remote set-url [-p] [--push] [--add] NAME OWNER[/REPO]
 #
 # A git command hub extends: git remote's options apply. hub puts a clone URL in the place of
@@ -19,6 +19,8 @@
 #
 #   $ hub remote add jingweno
 #   > git remote add jingweno https://github.com/jingweno/REPO.git
+#   $ hub remote add jingweno/gh
+#   > git remote add jingweno https://github.com/jingweno/gh.git
 #   $ hub remote add origin
 #   > git remote add origin https://github.com/LOGIN/REPO.git
 #   $ hub remote set-url -p upstream github/hub
@@ -55,8 +57,11 @@ hub_cmd_remote() {
   hub::git_query rev-parse --git-dir >/dev/null || hub::exec_git remote "${args[@]}"
   case $cmd:${#ops[@]} in
     add:1)
-      slot=${ops[0]} name=${args[slot]}
+      # git remote add takes a name and a URL: one word is never a line of its own.
+      slot=${ops[0]} name=${args[slot]%%/*}
       hub::is_owner "$name" || hub::exec_git remote "${args[@]}"
+      [[ ${args[slot]} != */* ]] || hub::is_shorthand "${args[slot]%.git}" \
+        || hub::exec_git remote "${args[@]}"
       ;;
     add:2 | set-url:2)
       slot=${ops[1]}

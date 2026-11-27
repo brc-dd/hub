@@ -399,13 +399,35 @@ ghe_hosts() {
   assert_equals "$(url_of work)" https://github.com/origin/dotfiles.git
 }
 
-@test "remote add with other operand counts is plain git" {
+@test "remote add USER/REPO names the remote after USER and the repository REPO" {
   make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
   run hub remote add alice/dots
-  assert_status 129
-  assert_output_contains 'usage: git remote add'
+  assert_success
+  assert_equals "$(url_of alice)" https://github.com/alice/dots.git
+  run hub remote add -p -f -t main -- github/hub.git
+  assert_failure
+  assert_equals "$(url_of github)" git@github.com:github/hub.git
+  assert_equals "$(git config --get-all remote.github.fetch)" \
+    '+refs/heads/main:refs/remotes/github/main'
+  run hub --noop remote add origin/dots
+  assert_output_equals 'git remote add origin https://github.com/origin/dots.git'
+}
+
+@test "remote add with one word that is no USER or USER/REPO is plain git" {
+  local word
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  for word in a/b/c alice/ /dots alice/.. -x/dots 'alice/my dots' ../alice; do
+    run hub --noop remote add -- "$word"
+    assert_output_equals "$(printf 'git remote add -- %q' "$word")"
+  done
+  assert_gh_not_called
+}
+
+@test "remote add with other operand counts is plain git" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
   run hub remote add
   assert_status 129
+  assert_output_contains 'usage: git remote add'
   run hub remote add a b c
   assert_status 129
   run git remote
