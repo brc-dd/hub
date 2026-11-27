@@ -187,7 +187,8 @@ source_of() {
 page() {
   local file name
   file=$(source_of "$2") || exit 1
-  name=$(manual "$file" | sed -n '/^NAME$/{n;s/^ *\([^ ]*\) - ..*/\1/p;q;}')
+  # No q: sed reads to the end, so the writer never meets a closed pipe under pipefail.
+  name=$(manual "$file" | sed -n '/^NAME$/{n;s/^ *\([^ ]*\) - ..*/\1/p;}')
   [[ $name == "$2" ]] \
     || die "${file#"$root/"}: the manual does not start with a NAME section for $2"
   manual "$file" | awk -v mode="$1" -v version="$version" -v date="$date" "$render"
