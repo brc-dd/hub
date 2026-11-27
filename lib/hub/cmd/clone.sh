@@ -59,7 +59,9 @@ hub_cmd_clone() {
   ((${#HUB_OPERANDS[@]})) || hub::exec_git clone "${line[@]}"
   i=${HUB_OPERANDS[0]}
   repo=${line[i]%.git}
-  if ! hub::is_shorthand "$repo" || hub::local_source "${line[i]}" bundle; then
+  # A word that git rewrites through url.BASE.insteadOf names another repository to git.
+  if ! hub::is_shorthand "$repo" || hub::local_source "${line[i]}" bundle \
+    || hub::rewritten "${line[i]}"; then
     hub::exec_git clone "${line[@]}"
   fi
   host=$(hub::host) || exit 1

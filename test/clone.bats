@@ -360,6 +360,20 @@ empty_dir() {
   assert_gh_not_called
 }
 
+@test "clone leaves a word git rewrites through url.BASE.insteadOf to git" {
+  run hub -c url.https://example.com/.insteadOf=rails/ --noop clone rails/rails
+  assert_success
+  assert_output_equals 'git clone rails/rails'
+  run hub -c url.https://example.com/team/.insteadOf=dotfiles --noop clone -p dotfiles
+  assert_success
+  assert_output_equals 'git clone dotfiles'
+  assert_gh_not_called
+  # A rule for other words is not in the way.
+  run hub -c url.https://example.com/.insteadOf=corp/ --noop clone rails/rails
+  assert_success
+  assert_output_equals 'git clone https://github.com/rails/rails.git'
+}
+
 @test "clone expands NAME when NAME.git is a directory without a repository" {
   serve_github mislav/plain
   mkdir plain.git
