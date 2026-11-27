@@ -5,97 +5,10 @@ description: How to name repositories, and how hub finds the project, your fork 
 
 # Repositories and remotes
 
-Most of hub's commands need to know three things: which repository on GitHub
-you mean, which remote is "the project", and where your branch is pushed. This
-page explains how hub answers each, and how to answer for it.
-
-## Naming a repository
-
-| You write | It means |
-|---|---|
-| `OWNER/REPO` | That repository, on the default host. |
-| `REPO` | One of your own repositories. |
-| `USER` | USER's copy of the current project, where a command expects a user. |
-| `HOST/OWNER/REPO` | A repository on another host, for `browse`, `create`, `delete` and `GH_REPO`. |
-| A URL | The repository, pull request or commit it points to. |
-
-```sh
-git clone rails/rails              # OWNER/REPO
-git clone dotfiles                 # REPO: yours
-git remote add alice               # USER: alice's copy of this project
-git browse ghe.example.com/team/app
-```
-
-The default host is github.com, unless gh is logged in to exactly one other
-host, or `GH_HOST` names one. [Configuration](./configuration#hosts-and-login)
-has the details.
-
-Where a command takes a URL, it reads the URL of the page you are looking at
-in the browser:
-
-```sh
-git checkout https://github.com/rails/rails/pull/42
-git am https://github.com/rails/rails/pull/42
-git cherry-pick https://github.com/rails/rails/commit/a319d88
-git apply https://github.com/rails/rails/compare/v7.1.0...v7.1.1
-```
-
-A path stays a path. When a directory is named like a repository of yours,
-write `./NAME` to mean the directory.
-
-## The project
-
-The project is the repository on GitHub that the current repository belongs
-to: the one pull requests go to, and the one `browse` opens. hub finds it
-through the remotes, in this order:
-
-1. `upstream`
-2. `github`
-3. `origin`
-4. any other remote that points to GitHub
-
-So in a clone of your fork that also has an `upstream` remote, the project is
-upstream's repository, not your fork.
-
-To work on another repository for one command, name it with `GH_REPO`:
-
-```sh
-GH_REPO=cli/cli git browse -u -- releases
-# https://github.com/cli/cli/releases
-```
-
-## Where a branch pushes
-
-`pull-request`, `compare` and `browse` need to know where the current branch
-lives on GitHub. hub takes the first of these that gives an answer:
-
-1. the remote git is told to push the branch to: `branch.NAME.pushRemote`,
-   then `remote.pushDefault`
-2. the remote of the branch's upstream, when the upstream has the branch's own
-   name, which is what `git push -u` sets up
-3. the only remote, when there is just one
-4. your fork: the one remote that points to a repository of yours
-5. `origin`
-
-For most setups that is simply "where you pushed it". When hub says it cannot
-tell, push with `git push -u REMOTE BRANCH` once, or name the head yourself:
-`git pull-request -h LOGIN:BRANCH`.
-
-An upstream with another name does not count. After `git checkout -b fix
-origin/main`, the branch tracks `origin/main`, but that is where it started,
-not where it goes.
-
-## The default branch
-
-hub does not assume `main` or `master`. It reads the default branch from
-`refs/remotes/REMOTE/HEAD`, which `git clone` sets and newer versions of git
-(2.48 and later) create on fetch. When the ref is missing, hub asks gh.
-
-If the project renamed its default branch, bring the ref up to date:
-
-```sh
-git remote set-head origin --auto
-```
+Most of hub's commands need to know four things: which repository on GitHub
+you mean, which repository is the project, where your branch is pushed, and
+which branch is the default. This page explains how hub finds each one, and
+how you can tell it.
 
 ## Common setups
 
@@ -113,8 +26,8 @@ origin   https://github.com/rails/rails.git      the project
 LOGIN    https://github.com/LOGIN/rails.git      your fork
 ```
 
-Branches you make are pushed to your fork (rule 4), and pull requests go to
-the project:
+Branches you make are pushed to your fork, because it is the one remote that
+points to a repository of yours. Pull requests go to the project:
 
 ```sh
 git pull-request -p
@@ -131,13 +44,109 @@ origin     https://github.com/LOGIN/rails.git    your fork
 upstream   https://github.com/rails/rails.git    the project
 ```
 
-The project is `upstream` (rule 1 of [the project](#the-project)), your
-branches go to `origin`, and `git sync` keeps your local default branch in
-step with upstream's.
+The project is the repository `upstream` points to, because hub looks at
+`upstream` first. Your branches are pushed to `origin`. `git sync` updates
+your local default branch from the default branch of `upstream`.
 
-### Remotes hub does not know
+## Naming a repository
 
-A remote on another service, or on a host gh is not logged in to, is not a
-GitHub remote for hub. hub's commands skip it, and plain git commands work
-with it as always. An ssh host alias from `~/.ssh/config` counts when it
-resolves to a GitHub host.
+| You write | It means |
+|---|---|
+| `OWNER/REPO` | That repository, on the default host. |
+| `REPO` | One of your own repositories. |
+| `USER` | USER's copy of the project: the repository under USER with the project's name. `fetch`, `remote add`, `compare` and `cherry-pick` take a user. |
+| `HOST/OWNER/REPO` | A repository on another host, for `browse`, `create`, `delete` and `GH_REPO`. |
+| A URL | The repository, pull request or commit it points to. |
+
+```sh
+git clone rails/rails              # OWNER/REPO
+git clone dotfiles                 # REPO: yours
+git remote add alice               # USER: alice's copy of the project
+git browse ghe.example.com/team/app
+```
+
+The default host is github.com in most setups.
+[Configuration](./configuration#the-default-host) has the rule.
+
+Where a command takes a URL, paste the address of the page from your browser:
+
+```sh
+git checkout https://github.com/rails/rails/pull/42
+git am https://github.com/rails/rails/pull/42
+git cherry-pick https://github.com/rails/rails/commit/a319d88
+git apply https://github.com/rails/rails/compare/v7.1.0...v7.1.1
+```
+
+A path stays a path. When a file or directory of that name exists, hub
+leaves the word to git. With a directory `dotfiles` here, `git clone
+dotfiles` clones the directory. To get your repository from GitHub then,
+write `LOGIN/dotfiles`.
+
+## The project
+
+The project is the repository on GitHub that pull requests go to and that
+`browse` opens. hub finds it through the remotes. It is the repository that
+the first of these remotes points to:
+
+1. `upstream`
+2. `github`
+3. `origin`
+4. any other remote that points to GitHub
+
+So in a clone of your fork that also has an `upstream` remote, the project is
+the repository `upstream` points to, not your fork.
+
+To work on another repository for one command, name it with `GH_REPO`:
+
+```sh
+GH_REPO=cli/cli git browse -u -- releases
+```
+
+```text
+https://github.com/cli/cli/releases
+```
+
+## Where a branch is pushed
+
+`pull-request`, `compare` and `browse` need to know where the current branch
+is on GitHub. hub takes the first of these that gives an answer:
+
+1. the remote named in `branch.NAME.pushRemote`, then the one in
+   `remote.pushDefault`
+2. the remote of the branch's upstream branch, when the upstream branch has
+   the same name as the branch. `git push -u` sets this up.
+3. the only remote, when there is just one
+4. your fork, which is the one remote that points to a repository of yours
+5. `origin`
+
+In most setups the answer is the remote you pushed the branch to. When hub
+says it cannot tell, push once with `git push -u REMOTE BRANCH`. Or name the
+branch yourself: `git pull-request -h LOGIN:BRANCH`.
+
+An upstream branch with a different name does not count. After
+`git checkout -b fix origin/main`, the branch `fix` tracks `origin/main`.
+That is where the branch started, not where you push it.
+
+## The default branch
+
+hub does not assume `main` or `master`. It reads the default branch from
+`refs/remotes/REMOTE/HEAD`, which `git clone` sets and newer versions of git
+(2.48 and later) create on fetch. When the ref is missing, `sync` asks gh.
+`browse` cannot tell then that you are on the default branch, and opens the
+branch's own page.
+
+If the project renamed its default branch, bring the ref up to date:
+
+```sh
+git remote set-head origin --auto
+```
+
+## Remotes hub does not know
+
+hub does not treat a remote as a GitHub remote when it is on another service,
+or on a host gh is not logged in to. hub's commands skip it, and plain git
+works with it as always. For a GitHub Enterprise host, log in once with
+`gh auth login -h HOST`.
+
+A remote that uses an ssh host alias from `~/.ssh/config` is a GitHub remote
+when the alias resolves to a GitHub host.

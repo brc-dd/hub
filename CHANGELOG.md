@@ -38,7 +38,14 @@ All notable changes to hub are documented here. The format follows
 
 - `fork` prints `new remote: NAME` for the remote it adds. When the remote
   already points at the fork, it prints `existing remote: NAME` and succeeds
-  instead of refusing the name.
+  instead of refusing the name. A remote of that name that points anywhere
+  else is still refused before anything is forked.
+- `create` keeps a remote that already points at the repository it is about
+  to create, so `create` works after `init -g`. A remote of that name that
+  points anywhere else is refused, as before.
+- `hub alias fish` prints a line that keeps the alias to interactive shells,
+  because fish reads its startup file for scripts too. `hub alias bash`
+  names `~/.bash_profile` for macOS next to `~/.bashrc`.
 - Outside a repository, `browse`, `ci-status` and `compare` with a range say
   that you are not in a git repository, instead of that no GitHub remote was
   found.
@@ -54,6 +61,8 @@ All notable changes to hub are documented here. The format follows
 - A token variable that GitHub rejects no longer passes gh's error body as
   your login: `clone REPO`, `fork` and the other commands that need the login
   say it could not be determined.
+- `cherry-pick` with a short commit id refuses GitHub's answer when it is not
+  that commit, as for a branch or tag with a name made of hex digits.
 
 ## [0.3.0] - 2026-11-01
 

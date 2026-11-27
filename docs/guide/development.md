@@ -5,8 +5,9 @@ description: The layout of the source, the checks, the tests, the manuals and th
 
 # Working on hub
 
-hub is about 3,000 lines of bash with a test for nearly every sentence in its
-manuals. This page is for changing it.
+hub is under 4,000 lines of bash, a third of them manuals, with a test for
+nearly every sentence in those manuals. This page is for people who want to
+change it.
 
 ## The idea
 
@@ -15,9 +16,10 @@ Three rules shape the code:
 - **Ask git, never model it.** Where a branch pushes, whether it is merged,
   what an option means: git answers, and hub does not keep a copy of git's
   rules. The same goes for gh and GitHub.
-- **When unsure, stop or hand over.** A command line hub cannot read with
-  certainty goes to git as typed. A side effect hub cannot justify is refused
-  in one sentence that says what to do instead.
+- **When unsure, stop or pass it on.** A command line hub cannot read with
+  certainty goes to git as typed. When hub cannot be sure that an action is
+  what you asked for, it does not act. It prints one sentence that says what
+  to do instead.
 - **gh does GitHub.** hub has no API client, token or configuration.
 
 ## Layout
@@ -41,13 +43,15 @@ loads `core.sh` and the command's file and calls `hub_cmd_NAME`.
 
 ## Checks
 
-You need bash 5, git, [bats](https://github.com/bats-core/bats-core),
+You need bash 5, git, jq, [bats](https://github.com/bats-core/bats-core),
 [ShellCheck](https://www.shellcheck.net) and
 [shfmt](https://github.com/mvdan/sh). CI pins the versions in
-`.github/workflows/ci.yml`.
+`.github/workflows/ci.yml`. `make lint` also runs
+[actionlint](https://github.com/rhysd/actionlint) on the workflows when it is
+installed.
 
 ```sh
-make check        # everything below, in this order
+make check        # everything below, then the formula script's self-test
 make lint         # shellcheck, lines within 100 columns, actionlint
 make fmt-check    # shfmt -d; make fmt rewrites
 make test         # bats test
@@ -146,9 +150,9 @@ script/man --markdown hub-sync    # what the website shows
 
 ```sh
 cd docs
-npm ci
-npm run dev       # a local server with live reload
-npm run build     # what GitHub Pages serves; fails on a dead link
+pnpm install
+pnpm dev          # a local server with live reload
+pnpm build        # what GitHub Pages serves; fails on a dead link
 ```
 
 The pages under `guide/` are Markdown. The pages under `reference/` are
@@ -166,8 +170,8 @@ under "Unreleased" in `CHANGELOG.md` to the new version, commits, tags and
 pushes. The Release workflow then publishes the GitHub release and points
 `Formula/hub.rb` at it. `script/release -n 1.2.3` shows what would happen.
 
-Notes for the next release go under "Unreleased" in `CHANGELOG.md`, with the
-change.
+Notes for the next release go under "Unreleased" in `CHANGELOG.md`, in the
+same commit as the change.
 
 ## Workflows
 

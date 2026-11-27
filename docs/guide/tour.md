@@ -5,12 +5,12 @@ description: hub's commands in the order you meet them, from cloning a project t
 
 # A tour of hub
 
-This page walks through a contribution to someone else's project, start to
-finish, and then through the commands a maintainer uses. It assumes
-[`git` runs hub](./getting-started#make-git-run-hub). A comment under a
-command shows what hub runs for it.
+This page follows one contribution to someone else's project from start to
+finish. Then it shows the commands a maintainer uses. The examples assume
+that you have [aliased `git` to hub](./getting-started#alias-git-to-hub).
 
-In the examples, `LOGIN` is your GitHub login.
+A comment line under a command shows what hub runs for it. `LOGIN` stands for
+your GitHub login.
 
 ## Clone a project
 
@@ -28,17 +28,35 @@ git clone dotfiles
 # git clone https://github.com/LOGIN/dotfiles.git
 ```
 
-git's options still work, anywhere on the line: `git clone --depth 1
-rails/rails`. To get ssh URLs instead of https, see
+git's options still work, anywhere on the command line, as in
+`git clone --depth 1 rails/rails`. To get ssh URLs instead of https, see
 [Configuration](./configuration#https-or-ssh).
+
+## See what a command would run
+
+Put `--noop` before any command, and hub prints the git and gh commands that
+would change something instead of running them:
+
+```sh
+git --noop fork
+# gh api --hostname github.com --method POST repos/rails/rails/forks --jq .full_name
+# git remote add -- LOGIN https://github.com/LOGIN/rails.git
+```
+
+It is a good way to find out what a command does before you trust it.
+[How hub works](./how-it-works#see-what-hub-would-run) has more.
 
 ## Fork it
 
-Inside the clone:
+hub calls the repository you contribute to the project. Here it is
+rails/rails. Inside the clone:
 
 ```sh
 git fork
-# new remote: LOGIN
+```
+
+```text
+new remote: LOGIN
 ```
 
 hub forks the project on GitHub and adds your fork as a remote named after
@@ -49,8 +67,11 @@ and the project is `upstream`, ask for it:
 
 ```sh
 git fork --remote-name origin
-# renamed remote: origin to upstream
-# new remote: origin
+```
+
+```text
+renamed remote: origin to upstream
+new remote: origin
 ```
 
 ## Open a pull request
@@ -69,8 +90,10 @@ git pull-request -p
 ```
 
 `-p` pushes the branch to your fork first. gh then asks for the title and the
-body, and prints the pull request's URL. To skip the questions, give the
-message yourself. Its first paragraph is the title and the rest is the body:
+body, and prints the pull request's URL.
+
+To skip the questions, give the message yourself. Each `-m` is one paragraph.
+The first paragraph is the title, and the rest is the body:
 
 ```sh
 git pull-request -p -m 'Fix a typo in the guides' -m 'The Getting Started guide said "teh".'
@@ -88,20 +111,20 @@ Some options you will want sooner or later:
 
 [hub pull-request](/reference/hub-pull-request) lists the rest.
 
-## Watch the checks
+## Check the CI status
 
 ```sh
 git ci-status
-# pending
 ```
 
-One word for the current commit: `success`, `failure`, `error`, `pending` or
-`no status`. The exit status follows it, which makes it useful in scripts.
-`-v` lists every check with its URL:
-
-```sh
-git ci-status -v
+```text
+pending
 ```
+
+`git ci-status` prints the status of the current commit: `success`,
+`failure`, `error`, `pending` or `no status`. The exit status matches it, so
+you can use the command in scripts. `git ci-status -v` lists every check with
+its URL.
 
 ## See it in the browser
 
@@ -112,7 +135,8 @@ git browse -- pulls       # its pull requests
 git compare               # what your branch changes, as a compare page
 ```
 
-Add `-u` to print the URL instead of opening it, or `-c` to copy it.
+`--` stands where a repository name would go, and means the project. Add `-u`
+to print the URL instead of opening it, or `-c` to copy it.
 
 ## Clean up after the merge
 
@@ -120,14 +144,18 @@ Once the pull request is merged and its branch deleted on GitHub:
 
 ```sh
 git sync
-# Deleted branch fix-typo (was 5d6e7f8).
-# Updated branch main (was 1a2b3c4).
 ```
 
-`git sync` fetches, fast-forwards the local branches that are behind, and
-deletes the ones whose work was merged, also when the pull request was
-squashed or rebased. It never throws away commits you have not pushed: such
-branches are left alone, with a warning.
+```text
+Updated branch main (was 1a2b3c4).
+Deleted branch fix-typo (was 5d6e7f8).
+```
+
+`git sync` fetches. It fast-forwards the local branches that are behind. It
+deletes the branches whose work was merged, even when the pull request was
+squashed or rebased. It never throws away commits that you have not pushed.
+It leaves those branches alone and prints a warning. When the branch you are
+on is deleted, you end up on the default branch.
 
 ## Review someone's work
 
@@ -147,14 +175,19 @@ git fetch alice
 # git fetch alice
 ```
 
-Several at once work too: `git fetch alice,bob`.
+You can fetch from several users in one command: `git fetch alice,bob`.
 
-Bring the changes into your branch, whichever way suits the case:
+Then bring the changes into your branch. Pick one:
 
 ```sh
-git merge https://github.com/rails/rails/pull/42         # merge it, with GitHub's merge message
-git am -3 https://github.com/rails/rails/pull/42         # apply its commits
-git cherry-pick https://github.com/alice/rails/commit/a319d88   # take one commit
+# Merge the pull request, with the message GitHub's merge button writes
+git merge https://github.com/rails/rails/pull/42
+
+# Apply its commits on top of your branch
+git am -3 https://github.com/rails/rails/pull/42
+
+# Take one commit
+git cherry-pick https://github.com/alice/rails/commit/a319d88
 ```
 
 ## Start a project of your own
@@ -170,21 +203,10 @@ git create --push
 and adds it as `origin`. `--push` pushes your branch there. Add `--public` for
 a public repository.
 
-## Look before you leap
+## Next
 
-Put `--noop` first, and hub prints the git and gh commands that would change
-something instead of running them:
-
-```sh
-git --noop pull-request -p -m 'Fix a typo in the guides'
-# git push --set-upstream -- LOGIN HEAD:refs/heads/fix-typo
-# gh pr create --repo github.com/rails/rails --head LOGIN:fix-typo --title Fix\ a\ typo\ in\ the\ guides --body ''
-```
-
-## Where to go from here
-
-- [How hub works](./how-it-works): which command lines hub touches, and which
-  it leaves to git.
+- [How hub works](./how-it-works): which command lines hub acts on, and which
+  it passes to git.
 - [Repositories and remotes](./repositories): how hub finds the project, your
   fork and the default branch.
-- [The reference](/reference/hub): every command and option.
+- [Reference](/reference/hub): every command and option.

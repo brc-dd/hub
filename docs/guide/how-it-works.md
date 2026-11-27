@@ -1,6 +1,6 @@
 ---
 title: How hub works
-description: Which command lines hub acts on, which it leaves to git, and how to see what it would do.
+description: Which command lines hub acts on, which it passes to git, and how to see what it would do.
 ---
 
 # How hub works
@@ -10,18 +10,19 @@ knows, and passes every other one to git exactly as you typed it.
 
 ## Why a shell alias
 
-git lets you define aliases, but it ignores one that hides a command of its
-own: you cannot teach `git clone` new tricks from git's configuration. A shell
-alias can. With `alias git=hub`, your shell runs hub, and hub runs git.
+git has aliases of its own, but it ignores an alias that has the name of a git
+command. So you cannot change what `git clone` does from git's configuration.
+A shell alias can. With `alias git=hub`, your shell runs hub, and hub runs
+git.
 
 The alias lives in your interactive shell only. Scripts, editors and other
-tools keep calling the real git.
+tools keep calling plain git.
 
 ## Three kinds of command
 
-**Git commands that hub extends**, such as `clone`, `fetch` and `checkout`.
-They keep all of git's options. hub steps in only when it sees a GitHub name
-or URL where git expects a repository or a commit:
+**The git commands that hub extends**, such as `clone`, `fetch` and
+`checkout`. They keep all of git's options. hub steps in only when it sees a
+GitHub name or URL where git expects a repository or a commit:
 
 ```sh
 git clone rails/rails          # hub: the name becomes a URL
@@ -32,32 +33,33 @@ git checkout https://github.com/rails/rails/pull/42   # hub: a pull request
 
 **hub's own commands**, which git does not have: `pull-request`, `fork`,
 `create`, `browse`, `compare`, `ci-status`, `sync` and a few more. They take
-the options in their manuals and nothing else.
+the options in their manuals and nothing else. Two of them have the name of a
+git command. `git help` lists hub's commands after git's, and `git version`
+adds the versions of hub and gh.
 
-**gh's commands**: `pr`, `issue`, `release`, `gist` and `api`. hub hands them
-to the GitHub CLI, so their options and output are gh's. `git pr list` is
-`gh pr list`.
+**gh's commands**: `pr`, `issue`, `release`, `gist` and `api`. hub passes them
+to gh, so their options and output are gh's. `git pr list` is `gh pr list`.
 
 [hub's manual](/reference/hub) lists every command by kind.
 
 ## When hub is not sure
 
 hub reads a command line the way git would, but it does not pretend to know
-all of git. When it cannot be certain what a line means, it does one of two
-things: it hands the line to git untouched, or it stops with a message that
-says what to do. It never guesses, because a wrong guess here could push to
-the wrong place.
+all of git. When it cannot be certain what a command line means, it does one
+of two things. It passes the command line to git unchanged, or it stops with
+a message that says what to do. It never guesses, because a wrong guess here
+could push to the wrong place.
 
-For example, git accepts abbreviated options, and hub does not try to
-second-guess them:
+You notice this when a GitHub name is not turned into a URL. An abbreviated
+option is the usual cause:
 
 ```sh
 git clone --dep 1 rails/rails
-# git clone --dep 1 rails/rails    (git's to deal with, as typed)
+# hub passes it on: git clone --dep 1 rails/rails
 ```
 
-Spell the option out, and hub knows that `1` is its value and
-`rails/rails` the repository.
+Spell the option out as `--depth`. Then hub knows that `1` is its value and
+that `rails/rails` is the repository.
 
 ## See what hub would run
 
@@ -70,11 +72,11 @@ git --noop fork
 # git remote add -- LOGIN https://github.com/LOGIN/rails.git
 ```
 
-Commands that only read, such as looking up a pull request's title, still
-run, so that the printed commands are the real ones.
+Commands that only read still run, for example the lookup of a pull request's
+title. hub needs their answers to print the exact commands.
 
-`--noop` also answers "is this hub or git?". A line that hub leaves alone
-comes back as it went in:
+`--noop` also tells you whether a command line is hub's or git's. A command
+line that hub passes on comes back unchanged:
 
 ```sh
 git --noop status -sb
@@ -89,14 +91,17 @@ mean:
 
 ```sh
 git -C ~/src/rails browse -u
-# https://github.com/rails/rails
+```
+
+```text
+https://github.com/rails/rails
 ```
 
 ## Exit status
 
-A command that runs git or gh exits with their status. When hub itself
-refuses a command line, it prints one line that starts with `hub COMMAND:`
-and exits with status 1. For a mistake in the options, the usage follows:
+A command that runs git or gh exits with the status of the last one it ran.
+When hub itself stops, it prints one line that starts with `hub COMMAND:` and
+exits with status 1. For a mistake in the options, the usage follows:
 
 ```text
 hub sync: unknown option: --prune
@@ -106,21 +111,31 @@ usage: hub sync [REMOTE]
 A few commands give their status a meaning of their own, such as
 [`ci-status`](/reference/hub-ci-status#exit-status).
 
-## What it costs
+## Overhead
 
-For a command line that is not hub's, the price of the alias is starting bash
-once before git takes over: on the order of ten milliseconds. That part of hub
-runs on any bash, even the old one on macOS. Only hub's own commands need
-bash 5.
+For a git command that hub does not extend, such as `status` or `commit`,
+the alias costs one start of bash before git takes over. That is about 20
+milliseconds, and it works with any bash, even the old one on macOS.
+
+hub's own commands and the git commands that hub extends, such as `checkout`,
+`fetch` and `push`, need bash 5. hub reads their command line before git gets
+it, also when there is nothing in it for hub. That costs 50 to 100
+milliseconds.
 
 ## Limits worth knowing
 
-- hub's commands need a work tree to run in when they act on the current
-  repository. `browse`, `compare` with a range, `ci-status` and the gh
-  commands also work elsewhere when `GH_REPO` names the project.
-- A git alias named like one of hub's commands, such as `alias.pr`, never
-  runs: hub's command wins.
-- For [where a branch pushes](./repositories#where-a-branch-pushes), hub
+- Run hub's commands inside a repository when they act on the local
+  repository. Outside one, `browse`, `compare` with a range, `ci-status` and
+  gh's commands still work when `GH_REPO` names the project. `sync`, `fork`,
+  `create`, `pull-request` and `compare` without a range need a work tree,
+  so they do not run in a bare repository.
+- A git alias with the same name as one of hub's commands, such as
+  `alias.pr`, never runs. hub's command wins.
+- hub does not expand git aliases. `alias.co = checkout` runs plain
+  `git checkout`, so `git co PULL-REQUEST-URL` does not reach hub. Type the
+  command's own name, or make the alias a shell command:
+  `git config --global alias.co '!hub checkout'`.
+- For [where a branch is pushed](./repositories#where-a-branch-is-pushed), hub
   follows a short list of rules. It does not read custom push refspecs or
   `push.default`. When your setup is unusual, name things yourself: `-h` in
   `pull-request`, a range in `compare`.

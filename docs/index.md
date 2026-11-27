@@ -1,11 +1,11 @@
 ---
 layout: home
 title: hub
-titleTemplate: Use git with GitHub's commands
+titleTemplate: Make git easier with GitHub
 
 hero:
   name: hub
-  text: git, with GitHub's commands
+  text: Make git easier with GitHub
   tagline: The commands of the original hub, on top of the GitHub CLI.
   actions:
     - theme: brand
@@ -15,18 +15,18 @@ hero:
       text: Take the tour
       link: /guide/tour
     - theme: alt
-      text: Commands
+      text: Reference
       link: /reference/hub
 
 features:
-  - title: Runs as git
-    details: With one alias, git clone OWNER/REPO, git pull-request and git sync work, and every other git command runs unchanged.
+  - title: One alias
+    details: Alias git to hub. Then git takes clone OWNER/REPO, fork, pull-request, sync and the rest of hub's commands, and every other git command runs unchanged.
   - title: Built on gh
-    details: The GitHub CLI does the work on GitHub. hub uses its login, hosts and settings, and keeps no token or configuration of its own.
-  - title: Familiar
-    details: The commands and options people know from the original hub, with a manual for each one, in the terminal and as man pages.
-  - title: Careful
-    details: When hub cannot tell what a command line means, it stops with a message or hands the line to git as typed. It never guesses.
+    details: hub talks to GitHub through the GitHub CLI, gh. It uses gh's login and settings and keeps none of its own. It does not replace gh. It is a thin layer of git habits on top of it.
+  - title: The commands you know
+    details: The commands and options of the original hub, with a manual for each one, in the terminal and as man pages.
+  - title: Safe to alias
+    details: hub acts only on its own commands and on what it adds to a few of git's, mostly GitHub names and URLs. It passes any other command line to git as you typed it.
 ---
 
 ## A quick look
@@ -43,13 +43,6 @@ git sync                          # update local branches, delete merged ones
 git browse -- issues              # open the project's issues in the browser
 ```
 
-Put `--noop` first to see what a command would run, without running it:
-
-```sh
-hub --noop clone rails/rails
-# git clone https://github.com/rails/rails.git
-```
-
 ## Install
 
 ```sh
@@ -57,6 +50,7 @@ brew tap brc-dd/hub https://github.com/brc-dd/hub
 brew install brc-dd/hub/hub
 ```
 
-hub needs bash 5, git 2.30 and the [GitHub CLI](https://cli.github.com) 2.55
-or newer, on macOS or Linux. [Getting started](/guide/getting-started) has the
-details, the alias for each shell and the other way to install.
+hub needs bash 5, git 2.30 and the [GitHub CLI](https://cli.github.com) 2.55,
+or newer versions, on macOS or Linux.
+[Getting started](/guide/getting-started) has the details, the alias for each
+shell, and how to install from a clone.
