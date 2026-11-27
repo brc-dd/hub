@@ -2,6 +2,7 @@
 # Summary: Fetch from GitHub users' copies of the project, adding their remotes.
 # Usage: hub fetch [GIT-FETCH-OPTIONS...] USER [REFSPEC...]
 #        hub fetch [GIT-FETCH-OPTIONS...] USER,USER... [GIT-FETCH-ARGS...]
+#        hub fetch [GIT-FETCH-OPTIONS...] --multiple USER...
 #
 # A git command hub extends: git fetch's options apply. A first operand that is a GitHub login,
 # and not a remote or a remote group, names that user's copy of the project (the project's
@@ -10,11 +11,12 @@
 # line as given. A user name that matches a remote or a remote group except for case is refused;
 # use its spelling. A comma-separated list adds every missing user the same way and fetches all
 # members with git fetch --multiple; members that are remotes or groups stay as they are, and a
-# list that names one missing user in two cases is refused. The remote is added before git runs,
-# with --dry-run too. With --multiple, --no-multiple or --all, without an operand, with a URL or
-# host:path word, a word that names an existing path, that git reads as a local repository or
-# that git rewrites through url.BASE.insteadOf, or with any other operand, this is plain git
-# fetch.
+# list that names one missing user in two cases is refused. With --multiple, spelled in full,
+# every operand is a member, as in a list, and git fetch runs with the command line as given.
+# The remote is added before git runs, with --dry-run too. With --no-multiple, --all, -m or an
+# abbreviated --multiple, without an operand, with a URL or host:path word, a word that names
+# an existing path, that git reads as a local repository or that git rewrites through
+# url.BASE.insteadOf, or with any other operand, this is plain git fetch.
 #
 #   $ hub fetch alice
 #   > git remote add alice https://github.com/alice/REPO.git
@@ -22,44 +24,57 @@
 #   $ hub fetch --prune alice,origin
 #   > git remote add alice https://github.com/alice/REPO.git
 #   > git fetch --multiple --prune alice origin
+#   $ hub fetch --multiple alice bob
+#   > git remote add alice https://github.com/alice/REPO.git
+#   > git remote add bob https://github.com/bob/REPO.git
+#   > git fetch --multiple alice bob
 #
 # git's own manual: git fetch --help
 
 hub_cmd_fetch() {
   local valued='--depth --deepen --shallow-since --shallow-exclude --refmap -j --jobs -o'
   valued+=' --server-option --upload-pack --negotiation-tip --filter'
-  local op name user other project host repo protocol out top
-  local -a args=("$@") members missing=()
+  local op name user other project host repo protocol out top multiple=0
+  local -a args=("$@") members=() missing=()
   hub::scan "$valued" "$@"
   ((${#HUB_OPERANDS[@]})) || hub::exec_git fetch "$@"
   if _hub_fetch_git_only "$@"; then hub::exec_git fetch "$@"; fi
+  for op in "${HUB_OPTIONS[@]}"; do [[ ${args[op]} != --multiple ]] || multiple=1; done
   op=${HUB_OPERANDS[0]} name=${args[op]}
   hub::git_query rev-parse --git-dir >/dev/null || hub::exec_git fetch "$@"
   top=$(hub::toplevel) || top=$(hub::git_query rev-parse --absolute-git-dir)
-  # git prints the word unchanged unless it is a remote or an insteadOf rewrite.
-  if _hub_fetch_remote "$name" || _hub_fetch_local "$top" "$name" \
-    || [[ $(hub::git_query ls-remote --get-url -- "$name") != "$name" ]]; then
-    hub::exec_git fetch "$@"
-  fi
-  # read would stop at a newline and drop the rest of the list.
-  [[ $name != *$'\n'* ]] || hub::exec_git fetch "$@"
-  # A URL or host:path is one destination; no remote name or login has a colon.
-  [[ $name != *:* ]] || hub::exec_git fetch "$@"
-  if [[ $name == *,* ]]; then
-    [[ $name != ,* && $name != *, && $name != *,,* ]] \
-      || hub::die "empty name in the list: $(hub::shown "$name")"
-    IFS=, read -r -a members <<<"$name"
-    for user in "${members[@]}"; do
-      [[ $user != -* ]] \
-        || hub::die "not a remote name: $(hub::shown "$user")" '(write options outside the list)'
-    done
+  if ((multiple)); then
+    # git reads every operand as a remote or a group.
+    for user in "${HUB_OPERANDS[@]}"; do members+=("${args[user]}"); done
   else
-    members=("$name")
+    # git prints the word unchanged unless it is a remote or an insteadOf rewrite.
+    if _hub_fetch_remote "$name" || _hub_fetch_local "$top" "$name" \
+      || [[ $(hub::git_query ls-remote --get-url -- "$name") != "$name" ]]; then
+      hub::exec_git fetch "$@"
+    fi
+    # read would stop at a newline and drop the rest of the list.
+    [[ $name != *$'\n'* ]] || hub::exec_git fetch "$@"
+    # A URL or host:path is one destination; no remote name or login has a colon.
+    [[ $name != *:* ]] || hub::exec_git fetch "$@"
+    if [[ $name == *,* ]]; then
+      [[ $name != ,* && $name != *, && $name != *,,* ]] \
+        || hub::die "empty name in the list: $(hub::shown "$name")"
+      IFS=, read -r -a members <<<"$name"
+      for user in "${members[@]}"; do
+        [[ $user != -* ]] || hub::die "not a remote name: $(hub::shown "$user")" \
+          '(write options outside the list)'
+      done
+    else
+      members=("$name")
+    fi
   fi
   for user in "${members[@]}"; do
     _hub_fetch_remote "$user" && continue
     hub::is_owner "$user" || hub::exec_git fetch "$@"
     ! _hub_fetch_local "$top" "$user" || hub::exec_git fetch "$@"
+    # A member of --multiple that an insteadOf rule rewrites is no login either.
+    ((! multiple)) || [[ $(hub::git_query ls-remote --get-url -- "$user") == "$user" ]] \
+      || hub::exec_git fetch "$@"
     # GitHub logins ignore case, git's remote names do not.
     while read -r other; do
       [[ ${other,,} != "${user,,}" ]] \
@@ -92,7 +107,7 @@ hub_cmd_fetch() {
       hub::git remote add "$user" "$(hub::clone_url "$host" "$user" "$repo" "$protocol")" || exit
     done
   fi
-  ((${#members[@]} > 1)) || hub::exec_git fetch "$@"
+  ((multiple == 0 && ${#members[@]} > 1)) || hub::exec_git fetch "$@"
   hub::exec_git fetch --multiple "${args[@]:0:op}" "${members[@]}" "${args[@]:op+1}"
 }
 
@@ -116,7 +131,9 @@ _hub_fetch_git_only() {
   for i in "${HUB_OPTIONS[@]}"; do
     word=${args[i]%%=*}
     case $word in
+      # --multiple in full, without a value, is the form hub reads.
       --recurse-submodules) ;;
+      --multiple) [[ ${args[i]} == --multiple ]] || return 0 ;;
       --?*)
         # git expands abbreviations (--mul); the last two are hidden and take a separate value.
         for name in --multiple --no-multiple --all --submodule-prefix \

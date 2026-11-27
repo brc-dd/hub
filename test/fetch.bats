@@ -324,10 +324,50 @@ remotes() { git remote | tr '\n' ' '; }
   assert_equals "$(git rev-parse refs/remotes/alice/topic)" "$(server_ref alice/dotfiles topic)"
 }
 
-@test "hub fetch with --multiple, --all, -m or -h is git's" {
-  run hub fetch --multiple alice
-  assert_failure
-  assert_output_contains 'no such remote or remote group: alice'
+@test "hub fetch --multiple USER USER adds the missing users and fetches the line as typed" {
+  run hub fetch --prune --multiple alice origin bob
+  assert_success
+  assert_equals "$(remotes)" 'alice bob origin '
+  assert_equals "$(git rev-parse refs/remotes/alice/topic)" "$(server_ref alice/dotfiles topic)"
+  assert_equals "$(git rev-parse refs/remotes/bob/feature)" "$(server_ref bob/dotfiles feature)"
+  git remote remove alice && git remote remove bob
+  run hub --noop fetch --multiple alice -- bob
+  assert_output_equals 'git remote add alice https://github.com/alice/dotfiles.git
+git remote add bob https://github.com/bob/dotfiles.git
+git fetch --multiple alice -- bob'
+}
+
+@test "hub fetch --multiple keeps remotes and groups, and asks gh only about the others" {
+  git config remotes.mine origin
+  run hub fetch --multiple mine origin alice
+  assert_success
+  assert_equals "$(remotes)" 'alice origin '
+  assert_equals "$(gh_calls | grep -c 'repo view')" 1
+  run hub fetch --multiple mine origin
+  assert_success
+  assert_equals "$(gh_calls | grep -c 'repo view')" 1
+}
+
+@test "hub fetch --multiple refuses a user without a copy before adding any remote" {
+  run hub fetch --multiple alice carol
+  assert_status 1
+  assert_output_equals \
+    'hub fetch: carol is not a remote, and github.com/carol/dotfiles does not exist'
+  assert_equals "$(remotes)" 'origin '
+}
+
+@test "hub fetch --multiple with a word that is no login is git's, and adds nothing" {
+  local word
+  git config url.https://example.com/.insteadOf dave
+  for word in https://github.com/alice/dotfiles.git alice,bob ../dotfiles a/b dave; do
+    run hub fetch --multiple alice "$word"
+    assert_failure
+    assert_equals "$(remotes)" 'origin '
+  done
+  assert_gh_not_called
+}
+
+@test "hub fetch with --all, -m, an abbreviated --multiple or -h is git's" {
   run hub fetch --mul alice,bob
   assert_failure
   run hub fetch -qm alice
