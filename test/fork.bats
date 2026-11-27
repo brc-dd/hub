@@ -224,10 +224,6 @@ forks() {
   assert_status 1
   assert_output_equals \
     'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
-  run hub fork --remote-name origin
-  assert_status 1
-  assert_output_equals \
-    'hub fork: remote already exists: origin (name another with --remote-name NAME)'
   run hub fork --remote-name 'my fork'
   assert_status 1
   assert_output_equals 'hub fork: not a remote name: my\ fork'
@@ -240,6 +236,74 @@ forks() {
   run gh_calls
   assert_output_lacks forks
   assert_equals "$(git remote get-url mislav)" https://example.com/elsewhere.git
+}
+
+@test "hub fork says so when it adds the remote, and when the remote is the fork already" {
+  dotfiles
+  run hub fork
+  assert_success
+  assert_output_equals 'new remote: mislav'
+  run hub fork
+  assert_success
+  assert_output_equals 'existing remote: mislav'
+  assert_equals "$(git remote)" $'mislav\norigin'
+  git remote set-url mislav git@github.com:Mislav/DotFiles.git
+  run hub fork
+  assert_success
+  assert_output_equals 'existing remote: mislav'
+  assert_equals "$(git remote get-url mislav)" git@github.com:Mislav/DotFiles.git
+}
+
+@test "hub fork refuses a remote of yours that points at another repository" {
+  dotfiles
+  git remote add mislav https://github.com/mislav/other.git
+  run hub fork
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
+  assert_equals "$(git remote get-url mislav)" https://github.com/mislav/other.git
+}
+
+@test "hub fork --remote-name origin renames the project's origin to upstream first" {
+  dotfiles
+  git switch -q -c topic
+  git push -q -u origin topic
+  run hub fork --remote-name origin
+  assert_success
+  assert_output_contains 'renamed remote: origin to upstream'
+  assert_line_equals -1 'new remote: origin'
+  assert_equals "$(git remote get-url upstream)" https://github.com/dotcom/dotfiles.git
+  assert_equals "$(git remote get-url origin)" https://github.com/mislav/dotfiles.git
+  assert_equals "$(git config branch.topic.remote)" upstream
+  assert_equals "$(git rev-parse --verify --quiet refs/remotes/upstream/main)" "$(tip main)"
+  # Again: origin is the fork now, and the project is upstream.
+  run hub fork --remote-name origin
+  assert_success
+  assert_output_equals 'existing remote: origin'
+  assert_equals "$(gh_calls | grep -c forks)" 2
+  assert_gh_called "$(forks dotcom/dotfiles)"
+}
+
+@test "hub fork --remote-name origin refuses when upstream is taken, before gh forks" {
+  dotfiles
+  git remote add upstream https://github.com/dotcom/dotfiles.git
+  run hub fork --remote-name origin
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: upstream (name another with --remote-name NAME)'
+  run gh_calls
+  assert_output_lacks forks
+  assert_equals "$(git remote get-url origin)" https://github.com/dotcom/dotfiles.git
+}
+
+@test "hub fork --remote-name origin without an origin just adds it" {
+  serve_github dotcom/dotfiles mislav/dotfiles
+  make_repo dotfiles upstream=https://github.com/dotcom/dotfiles.git
+  stub_forks mislav/dotfiles
+  run hub fork --remote-name origin
+  assert_success
+  assert_output_equals 'new remote: origin'
+  assert_equals "$(git remote get-url origin)" https://github.com/mislav/dotfiles.git
 }
 
 @test "hub fork refuses a remote named after you in another case, before gh forks" {
@@ -340,6 +404,12 @@ forks() {
   assert_success
   assert_line_equals 0 "gh $(forks dotcom/dotfiles '-f name=dots')"
   assert_line_equals 1 'git remote add -- mislav https://github.com/mislav/dots.git'
+  assert_equals "${#lines[@]}" 2
+  run hub --noop fork --remote-name origin
+  assert_success
+  assert_output_equals "gh $(forks dotcom/dotfiles)
+git remote rename origin upstream
+git remote add -- origin https://github.com/mislav/dotfiles.git"
   run hub --noop fork --no-remote --org acme
   assert_success
   assert_output_equals "gh $(forks dotcom/dotfiles '-f organization=acme')"

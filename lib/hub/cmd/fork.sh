@@ -7,7 +7,9 @@
 # first GitHub remote among upstream, github, origin and the rest) under your account, or under
 # the organization ORG, with GitHub's fork API through gh api, and adds the fork GitHub answers
 # with as the remote NAME: --remote-name, else ORG, else your login. The remote name must be
-# valid and free before gh runs. A fork that already exists is reused under its own name, even
+# valid and free before gh runs, with two exceptions: a remote that points at the fork already
+# is kept, and with --remote-name origin an origin that points elsewhere is first renamed to
+# upstream, which must be free. A fork that already exists is reused under its own name, even
 # with --fork-name. The remote's URL follows gh's git_protocol for the host. Nothing is fetched:
 # run git fetch NAME once GitHub has made the fork.
 #
@@ -24,12 +26,18 @@
 #   $ hub fork
 #   > gh api --hostname github.com --method POST repos/dotcom/dotfiles/forks --jq .full_name
 #   > git remote add -- mislav https://github.com/mislav/dotfiles.git
+#   new remote: mislav
+#   $ hub fork --remote-name origin
+#   > gh api --hostname github.com --method POST repos/dotcom/dotfiles/forks --jq .full_name
+#   > git remote rename origin upstream
+#   > git remote add -- origin https://github.com/mislav/dotfiles.git
 #   $ hub fork --no-remote acme
 #   > gh api --hostname github.com --method POST repos/dotcom/dotfiles/forks \
 #   >   -f organization=acme --jq .full_name
 
 hub_cmd_fork() {
   local no_remote=0 branch_only=0 remote='' org='' fork_name='' project host owner repo fork
+  local mine existing='' rename=0 there who
   local -a opts=() operands=()
   hub::normalize_opts '' '--remote-name --org --fork-name' "$@"
   set -- "${HUB_ARGS[@]}"
@@ -76,19 +84,41 @@ hub_cmd_fork() {
   set -- api --hostname "$host" --method POST "repos/$owner/$repo/forks" "${opts[@]}" \
     --jq .full_name
   ((! no_remote)) || hub::exec_gh "$@"
-  [[ -n $remote ]] || remote=${org:-$(hub::login "$host")} || exit 1
-  hub::require_new_remote "$remote"
+  mine=${org:-$(hub::login "$host")} || exit 1
+  remote=${remote:-$mine}
+  if hub::remote_exists "$remote" && existing=$(hub::remote_project "$remote"); then
+    read -r there who _ <<<"$existing"
+    # The fork's owner on the fork's host: GitHub's answer tells whether it is the fork.
+    [[ $there == "$host" && ${who,,} == "${mine,,}" ]] || existing=''
+  fi
+  if [[ -z $existing && $remote == origin ]] && hub::remote_exists origin; then
+    # GitHub's own layout for a fork: the project becomes upstream.
+    hub::require_new_remote upstream
+    rename=1
+  elif [[ -z $existing ]]; then
+    hub::require_new_remote "$remote"
+  fi
 
   fork=$(hub::gh "$@") || exit
   if [[ ${HUB_NOOP-} == 1 ]]; then
     # A prediction from the names as given: GitHub may normalize them, so nothing is checked.
     printf '%s\n' "$fork"
-    fork=$org
-    [[ -n $fork ]] || fork=$(hub::login "$host") || exit 1
-    fork+=/${fork_name:-$repo}
+    fork=$mine/${fork_name:-$repo}
   elif [[ $fork != */* ]] || ! hub::is_shorthand "$fork"; then
     hub::die "GitHub did not name the fork: $(hub::shown "$fork")" \
       '(add the remote with git remote add)'
   fi
-  hub::git remote add -- "$remote" "$(hub::clone_url "$host" "${fork%%/*}" "${fork#*/}")"
+  if [[ -n $existing ]]; then
+    who="$host ${fork%%/*} ${fork#*/}"
+    [[ ${existing,,} == "${who,,}" ]] \
+      || hub::die "remote already exists: $remote (name another with --remote-name NAME)"
+    printf 'existing remote: %s\n' "$remote"
+    return 0
+  fi
+  if ((rename)); then
+    hub::git remote rename origin upstream || exit
+    [[ ${HUB_NOOP-} == 1 ]] || printf 'renamed remote: origin to upstream\n'
+  fi
+  hub::git remote add -- "$remote" "$(hub::clone_url "$host" "${fork%%/*}" "${fork#*/}")" || exit
+  [[ ${HUB_NOOP-} == 1 ]] || printf 'new remote: %s\n' "$remote"
 }
