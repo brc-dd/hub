@@ -122,7 +122,9 @@ The layout is that of a man page:
 
 Keep lines within 80 columns. The tests check the layout, that every option
 in a manual is offered by the completions, and that usage errors print the
-SYNOPSIS.
+SYNOPSIS. `test/manuals.bats` runs the examples: after a `$ hub ...` line,
+hub must run the commands on the `>` lines and print the output shown, so an
+example cannot drift from what hub does.
 
 ```sh
 make man                          # share/man/man1/*.1
