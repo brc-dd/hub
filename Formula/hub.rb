@@ -31,7 +31,7 @@ class Hub < Formula
       To make git run hub, add the line for your shell to its startup file:
         ~/.zshrc:                     eval "$(hub alias -s zsh)"
         ~/.bashrc:                    eval "$(hub alias -s bash)"
-        ~/.config/fish/config.fish:   hub alias -s fish | source
+        ~/.config/fish/config.fish:   status is-interactive; and hub alias -s fish | source
     EOS
   end
 

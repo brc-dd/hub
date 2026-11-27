@@ -56,9 +56,15 @@ hub_cmd_alias() {
   line="eval \"\$(hub alias -s $1)\""
   # shellcheck disable=SC2088  # the ~ is for the reader
   case $1 in
-    bash | zsh | ksh) rc="~/.${1}rc" ;;
+    # A login shell, which a macOS terminal starts, reads ~/.bash_profile and not ~/.bashrc.
+    bash) rc='~/.bashrc (on macOS, ~/.bash_profile)' ;;
+    zsh | ksh) rc="~/.${1}rc" ;;
     sh | dash) rc='~/.profile' ;;
-    fish) rc='~/.config/fish/config.fish' line='hub alias -s fish | source' ;;
+    # fish reads config.fish for scripts too: the alias is for the interactive shell.
+    fish)
+      rc='~/.config/fish/config.fish'
+      line='status is-interactive; and hub alias -s fish | source'
+      ;;
     csh | tcsh) rc="~/.${1}rc" alias='alias git hub' line="eval \"\`hub alias -s $1\`\"" ;;
     *)
       local known='bash, zsh, sh, ksh, dash, fish, csh, tcsh'

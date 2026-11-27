@@ -3,6 +3,8 @@
 
 load test_helper
 
+fish_line() { printf '%s\n' 'status is-interactive; and hub alias -s fish | source'; }
+
 @test "hub alias -s prints the alias for every shell" {
   local shell
   for shell in bash zsh sh ksh dash fish; do
@@ -21,7 +23,8 @@ load test_helper
   local shell rc
   local head='# Add this line to'
   local tail='after the lines that set up PATH:'
-  for shell in 'bash:~/.bashrc' 'zsh:~/.zshrc' 'ksh:~/.kshrc' 'sh:~/.profile' 'dash:~/.profile'; do
+  for shell in 'bash:~/.bashrc (on macOS, ~/.bash_profile)' 'zsh:~/.zshrc' 'ksh:~/.kshrc' \
+    'sh:~/.profile' 'dash:~/.profile'; do
     rc=${shell#*:} shell=${shell%%:*}
     run hub alias "$shell"
     assert_success
@@ -34,7 +37,8 @@ load test_helper
   done
   run hub alias fish
   assert_success
-  assert_output_equals "$head ~/.config/fish/config.fish, $tail"$'\nhub alias -s fish | source'
+  # fish reads its startup file for scripts too, so the line keeps to interactive shells.
+  assert_output_equals "$head ~/.config/fish/config.fish, $tail"$'\n'"$(fish_line)"
 }
 
 @test "hub alias takes the shell from SHELL, and -s anywhere" {
@@ -48,7 +52,7 @@ load test_helper
   assert_output_equals 'alias git hub'
   run hub alias -- fish
   assert_success
-  assert_line_equals 1 'hub alias -s fish | source'
+  assert_line_equals 1 "$(fish_line)"
 }
 
 @test "hub alias refuses an empty SHELL, an unsupported shell and extra words" {
