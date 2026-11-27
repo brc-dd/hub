@@ -14,7 +14,7 @@ class Hub < Formula
   conflicts_with "hub", because: "both install a `hub` executable"
 
   def install
-    inreplace "bin/hub", "#!/usr/bin/env bash", "#!#{Formula["bash"].opt_bin}/bash"
+    inreplace "bin/hub", "#!/usr/bin/env bash", "#!#{formula_opt_bin("bash")}/bash"
     prefix.install "bin", "lib", "VERSION"
     bash_completion.install "completions/hub.bash" => "hub"
     zsh_completion.install "completions/hub.zsh" => "_hub"
