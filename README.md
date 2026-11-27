@@ -87,7 +87,7 @@ prints git's:
 | Command | What hub adds |
 |---|---|
 | `clone [-p] [OWNER/]REPO [DIR]` | Clones `OWNER/REPO`, or `REPO` of yours, from GitHub. |
-| `remote add [-p] NAME [OWNER[/REPO]]` | Adds a remote by its GitHub name; `remote set-url` too. |
+| `remote add [-p] [NAME] OWNER[/REPO]` | Adds a remote by its GitHub name; `remote set-url` too. |
 | `fetch USER[,USER...]` | Adds remotes for users' copies of the project, then fetches. |
 | `push REMOTE1,REMOTE2[,...]` | Runs `git push` once per remote, stopping at a failure. |
 | `checkout PULL-REQUEST-URL [BRANCH]` | Checks the pull request out with `gh pr checkout`. |

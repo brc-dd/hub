@@ -20,10 +20,22 @@ All notable changes to hub are documented here. The format follows
   repository named after the directory.
 - `submodule add [-p] [OWNER/]REPO [PATH]`: the repository may be a GitHub
   shorthand.
+- `remote add USER/REPO`, hub 2.x's one-operand form: the remote is named
+  after USER.
+- `fetch --multiple USER...` adds the missing users' remotes, as a
+  comma-separated list does.
+- `fork --remote-name origin` first renames an `origin` that points elsewhere
+  to `upstream`, as hub 2.x and `gh repo fork` do.
 - A manuals website at https://brc-dd.github.io/hub/: `script/site DIR`
   (`make site`) renders the manuals that `hub help` prints as static HTML,
   and the Pages workflow publishes them on every push to `main` that changes
   a manual.
+
+### Changed
+
+- `fork` prints `new remote: NAME` for the remote it adds. When the remote
+  already points at the fork, it prints `existing remote: NAME` and succeeds
+  instead of refusing the name.
 
 ### Fixed
 
