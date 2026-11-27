@@ -582,7 +582,7 @@ hub::scan() {
     if hub::takes_value "$table" "$word"; then
       # hub reads only an exact entry: git would expand --dep, and -qb is unclear.
       if ! _hub_core_entry "$table" "$word" || ((i + 1 == $#)); then
-        hub::exec_git "$HUB_COMMAND" "$@"
+        _hub_core_unread "$word" "$@"
       fi
       ((i += 1))
       continue
@@ -597,11 +597,22 @@ hub::scan() {
         # -h among the flags is git's usage; a value letter after a flag (-qbmain) is unclear.
         [[ $HUB_FLAGS != *h* ]] || hub::exec_git "$HUB_COMMAND" "$@"
         [[ -z $HUB_FLAGS || -z $HUB_REST || " $table " == *" -${HUB_REST::1}= "* ]] \
-          || hub::exec_git "$HUB_COMMAND" "$@"
+          || _hub_core_unread "$word" "$@"
         ;;
       *) HUB_OPERANDS+=("$i") ;;
     esac
   done
+}
+
+# _hub_core_unread WORD ARGS... : git gets the line hub cannot read for its WORD. A caller that
+# took a flag of hub's out of ARGS names it in HUB_FLAG: hub then stops instead, since git
+# would run the command without what the flag asked for.
+_hub_core_unread() {
+  local word=$1
+  shift
+  [[ -z ${HUB_FLAG-} ]] || hub::die "cannot read $(hub::shown "$word") next to $HUB_FLAG" \
+    '(write each option apart and in full)'
+  hub::exec_git "$HUB_COMMAND" "$@"
 }
 
 # hub::gh_subcommand ARGS... : sets HUB_ARGS to ARGS with show as view, list for no subcommand.

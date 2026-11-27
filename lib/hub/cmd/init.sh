@@ -45,10 +45,12 @@ hub_cmd_init() {
   local valued='--template --separate-git-dir --object-format --ref-format -b --initial-branch'
   local dir=. top host login name
   local -a line at=()
-  # A line hub cannot read goes to git as typed, -g included: git then says what is wrong.
-  hub::scan "$valued" "$@"
+  # shellcheck disable=SC2034  # hub::scan reads it
+  local HUB_FLAG=-g
   hub::drop_flag g "$valued" "$@" || hub::exec_git init "$@"
   line=("${HUB_ARGS[@]}")
+  # Help is git's, without hub's -g. For any other line it cannot read hub stops (HUB_FLAG):
+  # git would create the repository and leave the remote out without a word.
   hub::scan "$valued" "${line[@]}"
   # git init takes one directory: for more, its usage is the answer.
   ((${#HUB_OPERANDS[@]} <= 1)) || hub::exec_git init "${line[@]}"

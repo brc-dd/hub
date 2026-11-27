@@ -96,16 +96,26 @@ git -C ../other.git remote add -- origin https://github.com/mislav/other.git'
   assert_equals "$(git symbolic-ref HEAD)" refs/heads/trunk
 }
 
-@test "init -g on a line hub cannot read goes to git with its -g, which git refuses" {
-  local line
-  for line in '-g -qb trunk proj' '-qgb trunk proj' '-g --initial-b trunk proj'; do
-    # shellcheck disable=SC2086  # the words of a command line
-    run hub init $line
-    assert_status 129
-    assert_output_contains "unknown switch \`g'"
-    [[ ! -e proj ]]
-  done
+@test "init -g on a line hub cannot read stops, instead of leaving the remote out" {
+  local hint='(write each option apart and in full)'
+  run hub init -g -qb trunk proj
+  assert_status 1
+  assert_output_equals "hub init: cannot read -qb next to -g $hint"
+  run hub init -qgb trunk proj
+  assert_status 1
+  assert_output_equals "hub init: cannot read -qb next to -g $hint"
+  run hub init -g --initial-b trunk proj
+  assert_status 1
+  assert_output_equals "hub init: cannot read --initial-b next to -g $hint"
+  run hub init -g proj -b
+  assert_status 1
+  assert_output_equals "hub init: cannot read -b next to -g $hint"
+  [[ ! -e proj ]]
   assert_gh_not_called
+  # Without -g such a line is git's, as typed.
+  run hub --noop init -qb trunk proj
+  assert_success
+  assert_output_equals 'git init -qb trunk proj'
 }
 
 @test "init -g names the repository after the directory given, whatever cd makes of the word" {
@@ -195,6 +205,11 @@ git -C ../other.git remote add -- origin https://github.com/mislav/other.git'
   run hub init -g -h
   assert_git_help init
   assert_output_contains 'usage: git init'
+  # Help is git's without hub's -g, which git would refuse.
+  assert_output_lacks 'unknown switch'
+  run hub init -qgh
+  assert_git_help init
+  assert_output_lacks 'unknown switch'
   run hub help hub-init
   assert_success
   assert_manual init
