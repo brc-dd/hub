@@ -323,6 +323,54 @@ gh repo create github.com/mislav/work --private"
   assert_gh_not_called
 }
 
+@test "hub create keeps a remote that points at the new repository, as hub init -g adds it" {
+  git init -q --bare "$(server_dir mislav/dotfiles)"
+  make_repo work origin=https://github.com/mislav/dotfiles.git
+  run hub create --push
+  assert_success
+  assert_gh_called 'repo create github.com/mislav/dotfiles --private'
+  assert_equals "$(git remote -v | wc -l | tr -d ' ')" 2
+  assert_equals "$(git remote get-url origin)" https://github.com/mislav/dotfiles.git
+  assert_equals "$(server_ref mislav/dotfiles main)" "$(tip main)"
+  assert_equals "$(git config branch.main.remote)" origin
+}
+
+@test "hub create matches the kept remote by host, owner and name, whatever their case" {
+  make_repo dotfiles origin=git@github.com:Mislav/DotFiles.git
+  run hub --noop create --public
+  assert_success
+  assert_output_equals 'gh repo create github.com/mislav/DotFiles --public'
+  run hub --noop create Mislav/dotfiles
+  assert_success
+  assert_output_equals 'gh repo create github.com/Mislav/dotfiles --private'
+  git remote add mine https://github.com/myorg/tools.git
+  run hub --noop create --remote-name mine myorg/tools
+  assert_success
+  assert_output_equals 'gh repo create github.com/myorg/tools --private'
+}
+
+@test "hub create refuses a remote of that name that points at another repository" {
+  local taken='hub create: remote already exists: origin (name another with --remote-name NAME)'
+  make_repo dotfiles origin=https://github.com/mislav/other.git
+  run hub create dotfiles
+  assert_status 1
+  assert_output_equals "$taken"
+  assert_gh_not_called
+  git remote set-url origin https://github.com/octo/dotfiles.git
+  run hub create
+  assert_status 1
+  assert_output_equals "$taken"
+  run hub create myorg/dotfiles
+  assert_status 1
+  assert_output_equals "$taken"
+  git remote set-url origin https://ghe.example.com/mislav/dotfiles.git
+  run hub create mislav/dotfiles
+  assert_status 1
+  assert_output_equals "$taken"
+  run gh_calls
+  assert_output_lacks 'repo create'
+}
+
 @test "hub create names an invalid GH_HOST once, whatever the operand" {
   make_repo work
   local arg

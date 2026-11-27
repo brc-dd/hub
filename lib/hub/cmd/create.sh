@@ -73,7 +73,7 @@
 
 hub_cmd_create() {
   local visibility=--private description='' homepage='' remote=origin push=0 browse=0 copy=0
-  local host owner='' repo url branch rc=0
+  local host owner='' repo url branch rc=0 found there who what have_remote=0
   local -a operands=() cmd
   hub::normalize_opts dh '--description --homepage --remote-name' "$@"
   set -- "${HUB_ARGS[@]}"
@@ -120,7 +120,15 @@ hub_cmd_create() {
     hub::die "not a repository: $(hub::shown "${operands[0]-$repo}")" \
       '(use NAME, OWNER/NAME, HOST/OWNER/NAME or a repository URL)'
   fi
-  hub::require_new_remote "$remote"
+  # A remote that points at the new repository already, as after hub init -g, is kept.
+  if found=$(hub::remote_project "$remote"); then
+    read -r there who what <<<"$found"
+    if [[ $there == "$host" && ${what,,} == "${repo,,}" ]]; then
+      [[ -n $owner ]] || owner=$(hub::login "$host") || exit 1
+      [[ ${who,,} != "${owner,,}" ]] || have_remote=1
+    fi
+  fi
+  ((have_remote)) || hub::require_new_remote "$remote"
   if ((push)); then
     branch=$(hub::current_branch) || hub::die 'not on a branch (--push pushes the current branch)'
     git rev-parse --verify --quiet HEAD >/dev/null \
@@ -134,7 +142,7 @@ hub_cmd_create() {
   [[ -z $description ]] || cmd+=(--description "$description")
   [[ -z $homepage ]] || cmd+=(--homepage "$homepage")
   hub::gh "${cmd[@]}" || exit
-  hub::git remote add -- "$remote" "$url" || exit
+  ((have_remote)) || hub::git remote add -- "$remote" "$url" || exit
   # Not gh's --push: from some layouts it mirrors every ref.
   if ((push)); then hub::git push --set-upstream "$remote" HEAD || exit; fi
   url=https://$host/$owner/$repo
