@@ -15,8 +15,11 @@ class Hub < Formula
 
   def install
     inreplace "bin/hub", "#!/usr/bin/env bash", "#!#{formula_opt_bin("bash")}/bash"
-    system formula_opt_bin("bash")/"bash", "script/man", "man1"
-    man1.install Dir["man1/*.1"]
+    # Releases up to 0.3.0 have no man pages.
+    if (buildpath/"script/man").exist?
+      system formula_opt_bin("bash")/"bash", "script/man", "man1"
+      man1.install Dir["man1/*.1"]
+    end
     prefix.install "bin", "lib", "VERSION"
     bash_completion.install "completions/hub.bash" => "hub"
     zsh_completion.install "completions/hub.zsh" => "_hub"
@@ -35,6 +38,6 @@ class Hub < Formula
   test do
     assert_match (prefix/"VERSION").read.strip, shell_output("#{bin}/hub --version")
     assert_match "git status", shell_output("#{bin}/hub --noop status")
-    assert_path_exists man1/"hub-sync.1"
+    assert_path_exists man1/"hub-sync.1" if version > "0.3.0"
   end
 end
