@@ -8,6 +8,7 @@ dotfiles() {
   serve_github dotcom/dotfiles mislav/dotfiles
   clone_served dotcom/dotfiles
   stub_forks mislav/dotfiles
+  stub_gh 'api --hostname github.com repos/* --jq .fork' true
 }
 
 # stub_forks ANSWER [STATUS] [HOST] : the fork API's .full_name answer from gh api for HOST.
@@ -262,6 +263,60 @@ forks() {
   assert_output_equals \
     'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
   assert_equals "$(git remote get-url mislav)" https://github.com/mislav/other.git
+  run gh_calls
+  assert_output_lacks forks
+}
+
+@test "hub fork refuses your repository of the fork's name that is no fork, before gh forks" {
+  dotfiles
+  git remote add mislav https://github.com/mislav/dotfiles.git
+  stub_gh 'api --hostname github.com repos/mislav/dotfiles --jq .fork' false
+  run hub fork
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: mislav (name another with --remote-name NAME)'
+  assert_gh_called 'api --hostname github.com repos/mislav/dotfiles --jq .fork'
+  run gh_calls
+  assert_output_lacks forks
+  # Under --fork-name the remote has to carry that name.
+  run hub fork --fork-name dots
+  assert_status 1
+  run gh_calls
+  assert_output_lacks forks
+}
+
+@test "hub fork names the fork when the remote it kept turns out to be another repository" {
+  dotfiles
+  git remote add mislav https://github.com/mislav/dotfiles.git
+  stub_forks mislav/dotfiles-1
+  run hub fork
+  assert_status 1
+  local hint='(name another with --remote-name NAME)'
+  assert_output_equals \
+    "hub fork: remote already exists: mislav, and it is not the fork, mislav/dotfiles-1 $hint"
+  assert_equals "$(git remote get-url mislav)" https://github.com/mislav/dotfiles.git
+}
+
+@test "hub fork keeps the remote when GitHub cannot say whether its repository is a fork" {
+  dotfiles
+  git remote add mislav https://github.com/mislav/dotfiles.git
+  stub_gh 'api --hostname github.com repos/mislav/dotfiles --jq .fork' 'gh: Not Found (HTTP 404)' 1
+  run hub fork
+  assert_success
+  assert_output_equals 'existing remote: mislav'
+}
+
+@test "hub fork --remote-name NAME asks for your login only when NAME is taken" {
+  dotfiles
+  stub_gh 'config get user -h github.com' '' 1
+  run hub fork --remote-name fork
+  assert_success
+  assert_output_equals 'new remote: fork'
+  assert_equals "$(git remote get-url fork)" https://github.com/mislav/dotfiles.git
+  run hub fork --remote-name fork
+  assert_status 1
+  assert_output_contains 'could not determine your GitHub login for github.com'
+  assert_equals "$(gh_calls | grep -c forks)" 1
 }
 
 @test "hub fork --remote-name origin renames the project's origin to upstream first" {
@@ -294,6 +349,14 @@ forks() {
   run gh_calls
   assert_output_lacks forks
   assert_equals "$(git remote get-url origin)" https://github.com/dotcom/dotfiles.git
+  # An origin that is another repository of yours is not the fork either.
+  git remote set-url origin https://github.com/mislav/other.git
+  run hub fork --remote-name origin
+  assert_status 1
+  assert_output_equals \
+    'hub fork: remote already exists: upstream (name another with --remote-name NAME)'
+  run gh_calls
+  assert_output_lacks forks
 }
 
 @test "hub fork --remote-name origin without an origin just adds it" {

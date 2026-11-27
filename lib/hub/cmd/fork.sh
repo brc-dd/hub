@@ -66,7 +66,7 @@
 
 hub_cmd_fork() {
   local no_remote=0 branch_only=0 remote='' org='' fork_name='' project host owner repo fork
-  local mine existing='' rename=0 there who
+  local mine='' existing='' rename=0 there who what expected
   local -a opts=() operands=()
   hub::normalize_opts '' '--remote-name --org --fork-name' "$@"
   set -- "${HUB_ARGS[@]}"
@@ -113,12 +113,24 @@ hub_cmd_fork() {
   set -- api --hostname "$host" --method POST "repos/$owner/$repo/forks" "${opts[@]}" \
     --jq .full_name
   ((! no_remote)) || hub::exec_gh "$@"
-  mine=${org:-$(hub::login "$host")} || exit 1
+  # The fork's owner: an organization, else you. With --remote-name your login is needed only
+  # to tell whether a remote of that name is the fork, and for --noop's prediction.
+  if [[ -n $org ]]; then
+    mine=$org
+  elif [[ -z $remote || ${HUB_NOOP-} == 1 ]] || hub::remote_exists "$remote"; then
+    mine=$(hub::login "$host") || exit 1
+  fi
   remote=${remote:-$mine}
   if hub::remote_exists "$remote" && existing=$(hub::remote_project "$remote"); then
-    read -r there who _ <<<"$existing"
-    # The fork's owner on the fork's host: GitHub's answer tells whether it is the fork.
-    [[ $there == "$host" && ${who,,} == "${mine,,}" ]] || existing=''
+    read -r there who what <<<"$existing"
+    expected=${fork_name:-$repo}
+    # A remote stays when it can be the fork: a fork of that owner's, under the name the fork
+    # gets. GitHub's answer then tells. Any other remote of that name is in the way, which hub
+    # says before anything is forked.
+    if [[ $there != "$host" || ${who,,} != "${mine,,}" || ${what,,} != "${expected,,}" ]] \
+      || [[ $(gh api --hostname "$host" "repos/$who/$what" --jq .fork 2>/dev/null) == false ]]; then
+      existing=''
+    fi
   fi
   if [[ -z $existing && $remote == origin ]] && hub::remote_exists origin; then
     # GitHub's own layout for a fork: the project becomes upstream.
@@ -140,7 +152,8 @@ hub_cmd_fork() {
   if [[ -n $existing ]]; then
     who="$host ${fork%%/*} ${fork#*/}"
     [[ ${existing,,} == "${who,,}" ]] \
-      || hub::die "remote already exists: $remote (name another with --remote-name NAME)"
+      || hub::die "remote already exists: $remote, and it is not the fork, $fork" \
+        '(name another with --remote-name NAME)'
     printf 'existing remote: %s\n' "$remote"
     return 0
   fi
