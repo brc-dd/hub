@@ -76,7 +76,8 @@
 #     or is a URL. The URL of a new remote follows gh's `git_protocol`.
 #
 #     `hub create` runs in any work tree, including a linked one, but not in
-#     a bare repository.
+#     a bare repository. `-h` is `--homepage` here, so only `--help` prints
+#     this manual.
 #
 # EXIT STATUS
 #     When git or gh fails, hub exits with its status. Otherwise, with `-o` or

@@ -47,18 +47,22 @@
 #         issue --color              not supported; CLICOLOR_FORCE=1 keeps
 #                                    gh's colors in a pipe
 #         issue show N               gh issue view N; add -c for the comments
+#         issue create               opened the editor without -m or -F; gh
+#                                    asks in a terminal (-e opens the editor)
 #         issue create -m MESSAGE    gh issue create -t TITLE -b BODY (gh's
 #                                    -m is the milestone)
 #         issue create -F FILE       gh issue create -t TITLE -F FILE
 #                                    (-F is the body only)
 #         issue create -M MILESTONE  gh issue create -m MILESTONE
-#         issue create -o            gh issue view N -w afterwards (gh's
+#         issue create -o            gh issue view N -w afterward (gh's
 #                                    create -w opens the form in the browser
 #                                    and creates nothing)
 #         issue create -c            not supported; gh prints the URL
-#         issue update N ...         gh issue edit N ... (-l and -a become
-#                                    --add-label, --remove-label,
-#                                    --add-assignee and --remove-assignee)
+#         issue update N ...         gh issue edit N ... (-m MESSAGE becomes
+#                                    -t TITLE -b BODY, -M becomes -m, and -l
+#                                    and -a become --add-label,
+#                                    --remove-label, --add-assignee and
+#                                    --remove-assignee)
 #         issue update N -s closed   gh issue close N (gh issue reopen N)
 #         issue labels               gh label list
 #

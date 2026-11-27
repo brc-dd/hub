@@ -7,7 +7,7 @@ description: "Everything hub reads: gh's login and settings, a few environment v
 
 hub has no configuration file and no token. It reads gh's login and three of
 gh's settings, a handful of environment variables, and git's configuration.
-This page lists all of it.
+This page lists what you are likely to set.
 
 ## Hosts and login
 
@@ -99,7 +99,8 @@ hub passes to it.
 | `browser` | [The browser](#browser-and-clipboard), after `GH_BROWSER`. |
 | `prompt` | `disabled` has the effect of `GH_PROMPT_DISABLED`. |
 
-Set them with `gh config set NAME VALUE`, and for one host with `-h HOST`.
+Set them with `gh config set NAME VALUE`. `git_protocol` can also be set for
+one host, with `-h HOST`. hub reads `browser` and `prompt` without a host.
 
 ## git settings
 

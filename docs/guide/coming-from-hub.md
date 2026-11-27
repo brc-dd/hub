@@ -161,15 +161,17 @@ git config --global alias.co '!hub checkout'
 
 ### `-p` always means ssh
 
-On `clone`, `remote add` and `submodule add`, `-p` gives an ssh URL for that
-command. In hub 2.14 it changed the URL only when `hub.protocol` was `git`.
+On `clone`, `remote add`, `remote set-url` and `submodule add`, `-p` gives an
+ssh URL for that command. In hub 2.14 it changed the URL only when
+`hub.protocol` was `git`.
 
 ### Smaller differences
 
-- With a directory `OWNER/REPO` here, `git clone OWNER/REPO` clones the
-  directory. The original cloned from GitHub.
-- `git remote add USER` adds the remote without asking GitHub whether the
-  repository exists.
+- With a directory `OWNER/REPO` here, `git clone OWNER/REPO` is git's. It
+  clones the directory when that holds a repository, and fails when it does
+  not. The original cloned from GitHub in the second case.
+- `git clone OWNER/REPO` and `git remote add USER` do not ask GitHub whether
+  the repository exists. A wrong name fails in git.
 - `git version` prints hub's version first, then git's and gh's.
 - `git help` lists hub's commands. `git help -a` and `git` without a command
   do not.
@@ -187,6 +189,7 @@ because few people used it.
 | `--color` | gh colors its output on a terminal. `CLICOLOR_FORCE=1` keeps the colors in a pipe. |
 | Gist URLs in `am` and `apply` | `gh gist clone ID`, then apply the file. |
 | `ci-status -f FORMAT` | `ci-status -v`, or `gh pr checks`. |
+| `sync --color` | `sync` prints no colors. |
 | `checkout PULL-REQUEST-URL` with other options of git, such as `-q` | With a URL, `checkout` takes `-b`, `--detach` and `--recurse-submodules`. |
 | `browse` and `compare` inside the clone of a wiki | hub does not know wikis. Name the repository: `git browse OWNER/REPO wiki`. |
 | `help COMMAND --plain-text` | `hub help hub-COMMAND` prints plain text. |

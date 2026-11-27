@@ -21,8 +21,10 @@ tools keep calling plain git.
 ## Three kinds of command
 
 **The git commands that hub extends**, such as `clone`, `fetch` and
-`checkout`. They keep all of git's options. hub steps in only when it sees a
-GitHub name or URL where git expects a repository or a commit:
+`checkout`. They keep git's options. `checkout` with a pull request URL is
+the exception: it takes `-b`, `--detach` and `--recurse-submodules` only. hub
+steps in only when it sees a GitHub name or URL where git expects a
+repository or a commit:
 
 ```sh
 git clone rails/rails          # hub: the name becomes a URL
@@ -31,11 +33,11 @@ git checkout main              # git: a branch
 git checkout https://github.com/rails/rails/pull/42   # hub: a pull request
 ```
 
-**hub's own commands**, which git does not have: `pull-request`, `fork`,
-`create`, `browse`, `compare`, `ci-status`, `sync` and a few more. They take
-the options in their manuals and nothing else. Two of them have the name of a
-git command. `git help` lists hub's commands after git's, and `git version`
-adds the versions of hub and gh.
+**hub's own commands**: `pull-request`, `fork`, `create`, `browse`,
+`compare`, `ci-status`, `sync` and a few more. They take the options in their
+manuals and nothing else. git does not have them, except `help` and
+`version`, which hub takes over. `git help` lists hub's commands after git's,
+and `git version` adds the versions of hub and gh.
 
 **gh's commands**: `pr`, `issue`, `release`, `gist` and `api`. hub passes them
 to gh, so their options and output are gh's. `git pr list` is `gh pr list`.
@@ -60,6 +62,9 @@ git clone --dep 1 rails/rails
 
 Spell the option out as `--depth`. Then hub knows that `1` is its value and
 that `rails/rails` is the repository.
+
+A cluster of short options that ends in one with a value has the same effect.
+`git clone -qb main rails/rails` goes to git as typed. Write `-q -b main`.
 
 ## See what hub would run
 
@@ -125,9 +130,10 @@ milliseconds.
 ## Limits worth knowing
 
 - Run hub's commands inside a repository when they act on the local
-  repository. Outside one, `browse`, `compare` with a range, `ci-status` and
-  gh's commands still work when `GH_REPO` names the project. `sync`, `fork`,
-  `create`, `pull-request` and `compare` without a range need a work tree,
+  repository. Outside one, `browse`, `ci-status`, `compare` with a branch or
+  a range, `fork --no-remote`, `pull-request -h` and gh's commands still work
+  when `GH_REPO` names the project. `sync`, `create`, `fork` with a remote,
+  and `pull-request` and `compare` for the current branch need a work tree,
   so they do not run in a bare repository.
 - A git alias with the same name as one of hub's commands, such as
   `alias.pr`, never runs. hub's command wins.

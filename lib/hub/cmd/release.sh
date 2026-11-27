@@ -31,10 +31,11 @@
 #
 #     What differs from the original hub:
 #
-#         release                       listed every release; gh stops at 30
-#                                       (-L N for more)
-#         release -d                    gh release list (drafts are listed;
-#                                       --exclude-drafts hides them)
+#         release                       listed every published release; gh
+#                                       stops at 30 (-L N for more) and lists
+#                                       drafts too (--exclude-drafts hides
+#                                       them)
+#         release -d                    gh release list
 #         release -p                    gh release list --exclude-pre-releases
 #         release -f FORMAT             --json FIELDS with --jq or --template
 #         release show --show-downloads gh release view TAG --json assets
@@ -45,7 +46,7 @@
 #         release create|edit -t TARGET --target TARGET (gh's -t is the title)
 #         release create -e             not supported; without --notes, gh
 #                                       asks in a terminal
-#         release create -o             gh release view TAG -w afterwards
+#         release create -o             gh release view TAG -w afterward
 #         release create -c             not supported; gh prints the URL
 #         release edit TAG              opened the editor; with gh, give
 #                                       --title, --notes or --notes-file

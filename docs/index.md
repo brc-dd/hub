@@ -35,6 +35,7 @@ features:
 eval "$(hub alias -s)"            # git now runs hub
 
 git clone rails/rails             # git clone https://github.com/rails/rails.git
+cd rails
 git fork                          # fork it on GitHub, add your fork as a remote
 git checkout -b fix-typo          # plain git
 git pull-request -p               # push the branch, open a pull request
@@ -49,6 +50,9 @@ git browse -- issues              # open the project's issues in the browser
 brew tap brc-dd/hub https://github.com/brc-dd/hub
 brew install brc-dd/hub/hub
 ```
+
+These pages describe the next release. Until it is out, Homebrew installs
+0.3.0, which lacks the man pages and the newest commands.
 
 hub needs bash 5, git 2.30 and the [GitHub CLI](https://cli.github.com) 2.55,
 or newer versions, on macOS or Linux.

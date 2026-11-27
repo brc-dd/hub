@@ -31,10 +31,11 @@
 #         > gh repo delete github.com/sinatra/recipes --yes
 #
 # NOTES
-#     For a private repository that has forks, gh asks once more, even with
-#     `--yes`. Deleting such a repository deletes its forks too. gh's own
-#     option `--accept-cascading-deletion-of-private-forks` answers that
-#     question. hub does not take the option. Run `gh repo delete` for that.
+#     For a private repository that has forks, a current gh asks once more,
+#     even with `--yes`. Deleting such a repository deletes its forks too.
+#     gh's own option `--accept-cascading-deletion-of-private-forks` answers
+#     that question. hub does not take the option. Run `gh repo delete` for
+#     that.
 #
 # EXIT STATUS
 #     hub exits with the status of `gh repo delete`.

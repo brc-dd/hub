@@ -275,8 +275,8 @@ feature() {
   stub_gh 'api graphql *' SUCCESS
   assert_example_output ci-status ci-status
   stub_gh 'api graphql *' "FAILURE
-success\tbuild\thttps://github.com/OWNER/REPO/actions/runs/1/job/3
-failure\tlint\thttps://github.com/OWNER/REPO/actions/runs/1/job/2"
+success\tbuild\thttps://github.com/OWNER/REPO/runs/3
+failure\tlint\thttps://github.com/OWNER/REPO/runs/2"
   run hub ci-status -v main
   assert_status 1
   assert_output_equals "$(example_output ci-status 'ci-status -v main')"

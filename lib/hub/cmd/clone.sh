@@ -39,7 +39,8 @@
 #     A name that git reads as a local repository stays a path: an existing
 #     path, `NAME.git` that holds a repository, or a `NAME.bundle` file. So
 #     does `HOST/OWNER/REPO`. To clone your GitHub repository when a path of
-#     its name exists here, write `LOGIN/NAME`.
+#     its name exists here, write `LOGIN/NAME`. To clone from another host,
+#     set `GH_HOST` or give the URL.
 #
 #     With a URL, `-p` has no effect.
 #

@@ -30,8 +30,8 @@
 #     Every check of a branch:
 #
 #         $ hub ci-status -v main
-#         failure	lint	https://github.com/OWNER/REPO/actions/runs/1/job/2
-#         success	build	https://github.com/OWNER/REPO/actions/runs/1/job/3
+#         failure	lint	https://github.com/OWNER/REPO/runs/2
+#         success	build	https://github.com/OWNER/REPO/runs/3
 #
 #     Wait for the checks in a script:
 #

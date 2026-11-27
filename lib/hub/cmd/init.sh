@@ -43,6 +43,11 @@
 #     has an `origin` already, `git init` still runs, and git then refuses to
 #     add the remote.
 #
+#     With `-g`, write git's options in full and one by one. hub stops at an
+#     abbreviated option that takes a value, such as `--templ DIR`, and at a
+#     cluster such as `-qb main`. git would create the repository and leave
+#     the remote out.
+#
 # SEE ALSO
 #     hub-create(1), hub-remote(1), hub(1), git-init(1)
 

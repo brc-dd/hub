@@ -93,8 +93,9 @@ defines the alias `git=hub`. Open a new shell, and `git` runs hub.
 
 The alias is safe. hub acts only on its own commands and on what it adds to
 a few of git's, mostly GitHub names and URLs. It passes any other command
-line to git as you typed it. Scripts do not read these startup files, so they
-keep running plain git. [How hub works](./how-it-works) has the details.
+line to git as you typed it. Scripts keep running plain git. bash and zsh do
+not read these files for scripts, and the fish line defines the alias in
+interactive shells only. [How hub works](./how-it-works) has the details.
 
 If you prefer not to alias git, type `hub` wherever these pages say `git`.
 
@@ -162,7 +163,7 @@ brew upgrade brc-dd/hub/hub
 brew uninstall brc-dd/hub/hub
 ```
 
-In a clone, `git pull` upgrades hub. Run `make install` again afterwards,
+In a clone, `git pull` upgrades hub. Run `make install` again afterward,
 with the same `PREFIX`. It renders the man pages again and links the pages of
 new commands. `make uninstall` removes the links that `make install` made.
 

@@ -5,8 +5,8 @@ description: The layout of the source, the checks, the tests, the manuals and th
 
 # Working on hub
 
-hub is under 4,000 lines of bash, a third of them manuals, with a test for
-nearly every sentence in those manuals. This page is for people who want to
+hub is a little over 4,000 lines of bash, two fifths of them manuals, with a
+test for nearly every sentence in those manuals. This page is for people who want to
 change it.
 
 ## The idea
@@ -126,9 +126,9 @@ The layout is that of a man page:
 
 Keep lines within 80 columns. The tests check the layout, that every option
 in a manual is offered by the completions, and that usage errors print the
-SYNOPSIS. `test/manuals.bats` runs the examples: after a `$ hub ...` line,
-hub must run the commands on the `>` lines and print the output shown, so an
-example cannot drift from what hub does.
+SYNOPSIS. `test/manuals.bats` runs the examples that show commands: after a
+`$ hub ...` line, hub must run the commands on the `>` lines. Those examples
+cannot drift from what hub does.
 
 ```sh
 make man                          # share/man/man1/*.1

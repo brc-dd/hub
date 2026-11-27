@@ -204,7 +204,7 @@ forks() {
   run hub fork --no-remote --remote-name mine
   assert_status 1
   assert_line_equals 0 'hub fork: --no-remote adds no remote to name (drop --remote-name)'
-  local usage='usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]'
+  local usage='usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG]'
   assert_line_equals 1 "$usage"
   assert_gh_not_called
 }
@@ -412,12 +412,12 @@ forks() {
 
 @test "hub fork refuses unknown options, extra arguments, missing values and two organizations" {
   dotfiles
-  local usage='usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]'
+  local usage='usage: hub fork [--no-remote] [--remote-name NAME] [--org ORG]'
   run hub fork --clone
   assert_status 1
   assert_line_equals 0 'hub fork: unknown option: --clone'
   assert_line_equals 1 "$usage"
-  assert_line_equals 2 '                [--default-branch-only] [ORG]'
+  assert_line_equals 2 '                [--fork-name NAME] [--default-branch-only] [ORG]'
   run hub fork --no-remote=1
   assert_status 1
   assert_line_equals 0 'hub fork: unknown option: --no-remote=1'
@@ -449,7 +449,7 @@ forks() {
   assert_status 1
   assert_line_equals 0 'hub fork: two organizations: --org acme and other (name one)'
   assert_line_equals 1 "$usage"
-  assert_line_equals 2 '                [--default-branch-only] [ORG]'
+  assert_line_equals 2 '                [--fork-name NAME] [--default-branch-only] [ORG]'
   run hub fork --org a 'b c'
   assert_status 1
   assert_line_equals 0 "hub fork: two organizations: --org a and b\\ c (name one)"

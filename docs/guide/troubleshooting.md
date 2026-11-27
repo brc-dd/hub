@@ -70,8 +70,10 @@ None of the repository's remotes points to a host gh is logged in to. Check
 
 ### `BRANCH is not pushed to REMOTE`
 
-The branch, or its newest commits, are not on that remote yet. Let hub push
-it with `git pull-request -p`.
+The branch, or its newest commits, are not on that remote as far as your
+repository knows. hub looks at the remote-tracking branch, so a branch that
+was pushed from another clone needs `git fetch REMOTE` first. Otherwise let
+hub push it with `git pull-request -p`.
 
 If you pushed the branch to another remote, tell hub once with
 `git push -u REMOTE BRANCH`, or name the branch for this pull request:
@@ -80,8 +82,17 @@ names the branch on REMOTE.
 
 ### `cannot tell where BRANCH pushes`
 
-The repository has several remotes and none stands out as the branch's. Push
-it once with `git push -u REMOTE BRANCH`, or name the branch yourself:
+hub found no remote for the branch. One of these is the reason:
+
+- the repository has several remotes, and none stands out as the branch's
+- `branch.BRANCH.pushRemote` or `remote.pushDefault` holds a URL or another
+  word that is not a remote's name. Correct or unset it. Pushing with `-u`
+  does not help here.
+- hub could not read your login from gh, so it cannot tell your fork from
+  the project. Check `gh auth status`.
+
+In the first and the last case, push once with `git push -u REMOTE BRANCH`.
+In every case you can name the branch yourself:
 `git pull-request -h LOGIN:BRANCH`.
 [Where a branch is pushed](./repositories#where-a-branch-is-pushed) lists the
 rules.

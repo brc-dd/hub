@@ -54,6 +54,8 @@
 #         pr show -u                 gh pr view --json url --jq .url
 #         pr show -c                 not supported; gh's -c is --comments
 #         pr show -h HEAD            gh pr view HEAD
+#         pr show -f FORMAT          gh pr view --json FIELDS with --jq or
+#                                    --template
 #         pr merge N                 gh pr merge N --merge (name the method:
 #                                    --merge, --squash or --rebase)
 #         pr merge N -m MESSAGE      gh pr merge N -t SUBJECT -b BODY (gh's
@@ -61,6 +63,8 @@
 #         pr merge N -F FILE         gh pr merge N -t SUBJECT -F FILE (-F is
 #                                    the body only)
 #         pr merge N --head-sha SHA  gh pr merge N --match-head-commit SHA
+#         pr merge N -d              the same, but gh deletes the local branch
+#                                    too
 #
 # EXIT STATUS
 #     The status of gh. See `gh help exit-codes`.

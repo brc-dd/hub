@@ -11,6 +11,7 @@ alias, and `git clone OWNER/REPO`, `git fork`, `git pull-request` and
 eval "$(hub alias -s)"            # git now runs hub
 
 git clone rails/rails             # git clone https://github.com/rails/rails.git
+cd rails
 git fork                          # fork it on GitHub, add your fork as a remote
 git checkout -b fix-typo          # plain git
 git pull-request -p               # push the branch, open a pull request

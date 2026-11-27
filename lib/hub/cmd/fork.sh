@@ -3,8 +3,8 @@
 #     hub-fork - Fork the project on GitHub and add the fork as a remote
 #
 # SYNOPSIS
-#     hub fork [--no-remote] [--remote-name NAME] [--org ORG] [--fork-name NAME]
-#              [--default-branch-only] [ORG]
+#     hub fork [--no-remote] [--remote-name NAME] [--org ORG]
+#              [--fork-name NAME] [--default-branch-only] [ORG]
 #
 # DESCRIPTION
 #     Forks the project on GitHub into your account, and adds your fork to the
@@ -57,9 +57,9 @@
 #     Before it forks anything, hub checks that the remote name is valid and
 #     not in use. A remote that already points at the fork is kept, and hub
 #     prints `existing remote: NAME`. hub takes a remote to point at the fork
-#     when its repository has the fork's owner and name, and GitHub does not
-#     say that it is no fork. With `--remote-name origin`, the name
-#     `upstream` must not be in use.
+#     when its repository has the fork's owner and name, unless GitHub says
+#     that this repository is not a fork. With `--remote-name origin`, the
+#     name `upstream` must not be in use.
 #
 #     In the rare case that GitHub then answers with another repository, hub
 #     stops and names the fork, which exists by then.

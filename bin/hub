@@ -89,12 +89,12 @@
 #         github.com
 #
 #     The project is the repository on GitHub that pull requests go to. It is
-#     the repository that the first of these remotes points to:
+#     the repository of the first of these remotes that is on GitHub:
 #
 #         upstream
 #         github
 #         origin
-#         any other remote on GitHub
+#         any other remote
 #
 #     A remote is on GitHub when its URL names github.com, `GH_HOST` or a host
 #     that gh is logged in to. An ssh host alias counts when it resolves to
@@ -103,7 +103,7 @@
 #     A branch is pushed to the first of these remotes:
 #
 #         the one in branch.NAME.pushRemote, then remote.pushDefault
-#         the remote of its upstream branch, when that branch has its name
+#         the remote of its upstream branch, when the two have the same name
 #         the only remote
 #         your fork
 #         origin
@@ -115,7 +115,10 @@
 #     The git commands that hub extends pass a command line to git unchanged
 #     when the name could be something else: a URL, a path that exists, or a
 #     word that git rewrites through `url.BASE.insteadOf`. They do the same
-#     when an option is abbreviated.
+#     when hub cannot tell an option's value from the name. That happens with
+#     an abbreviated option that takes a value (`--dep 1`), and with such an
+#     option at the end of a cluster (`-qb main`). Write `--depth 1` and `-q
+#     -b main`.
 #
 # ENVIRONMENT
 #     GH_HOST

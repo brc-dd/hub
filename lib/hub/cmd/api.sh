@@ -33,9 +33,11 @@
 #     What differs from the original hub:
 #
 #         api                     requested /; gh needs an ENDPOINT
+#         api in a clone          used the repository's host; gh uses GH_HOST
+#                                 or its default host (--hostname HOST)
 #         api --flat, api -t      not supported; -t is gh's --template:
 #                                 shape the output with --jq
-#         api --cache 600         gh api --cache 600s (a duration with its unit)
+#         api --cache 600         gh api --cache 600s (a duration with a unit)
 #         api --obey-ratelimit    not supported
 #         api --color             not supported; gh colors JSON on a terminal
 #         an HTTP error           the exit status was 22; gh exits with 1

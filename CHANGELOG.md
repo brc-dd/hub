@@ -63,6 +63,11 @@ All notable changes to hub are documented here. The format follows
   say it could not be determined.
 - `cherry-pick` with a short commit id refuses GitHub's answer when it is not
   that commit, as for a branch or tag with a name made of hex digits.
+- `clone` leaves a name that git rewrites through `url.BASE.insteadOf` to
+  git, as `fetch`, `push` and `remote` do.
+- `pull-request` without a message says what turns gh's prompts off
+  (`GH_PROMPT_DISABLED` or gh's `prompt` setting) instead of asking for a
+  terminal that is there.
 
 ## [0.3.0] - 2026-11-01
 

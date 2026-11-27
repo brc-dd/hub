@@ -79,8 +79,8 @@ git apply https://github.com/rails/rails/compare/v7.1.0...v7.1.1
 
 A path stays a path. When a file or directory of that name exists, hub
 leaves the word to git. With a directory `dotfiles` here, `git clone
-dotfiles` clones the directory. To get your repository from GitHub then,
-write `LOGIN/dotfiles`.
+dotfiles` is a clone of that directory, and fails when the directory is not a
+repository. To get your repository from GitHub then, write `LOGIN/dotfiles`.
 
 ## The project
 
@@ -122,6 +122,10 @@ is on GitHub. hub takes the first of these that gives an answer:
 In most setups the answer is the remote you pushed the branch to. When hub
 says it cannot tell, push once with `git push -u REMOTE BRANCH`. Or name the
 branch yourself: `git pull-request -h LOGIN:BRANCH`.
+
+A `pushRemote` or `pushDefault` that does not name a remote gives no answer
+at all. Without your login from gh, hub cannot tell which remote is your
+fork, and stops there.
 
 An upstream branch with a different name does not count. After
 `git checkout -b fix origin/main`, the branch `fix` tracks `origin/main`.
