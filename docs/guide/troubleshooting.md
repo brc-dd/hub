@@ -89,8 +89,12 @@ rules.
 ### `gh prompts for the title and body, which needs a terminal`
 
 You ran `pull-request` without a message somewhere gh cannot ask questions,
-such as a script, or with gh's prompts disabled. Give the message with `-m`
-or `-F`, or use `--no-edit` to take it from the first commit.
+such as a script. Give the message with `-m` or `-F`, or use `--no-edit` to
+take it from the first commit.
+
+When the message says that `GH_PROMPT_DISABLED` or gh's `prompt` setting
+turns the prompts off, you can also turn them on again: unset the variable,
+or run `gh config set prompt enabled`.
 
 ### `a pull request for branch ... already exists`
 

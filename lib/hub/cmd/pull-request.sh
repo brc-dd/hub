@@ -132,7 +132,7 @@ hub_cmd_pull_request() {
   local push=0 force=0 edit=0 no_edit=0 browse=0 copy=0 draft=0 no_maintainer=0 have_file=0
   local file='' base='' head=''
   local host owner repo project branch remote label text title body url milestone='' rc=0
-  local head_owner path
+  local head_owner path why=''
   local -a messages=() create=() reviewers=() assignees=() labels=() head_project
   hub::normalize_opts bhmFraMl \
     '--base --head --message --file --reviewer --assign --milestone --labels' "$@"
@@ -200,13 +200,18 @@ hub_cmd_pull_request() {
   hub::require_gh
   # gh prompts, and opens its editor, only when it can prompt, as gh decides: a terminal, no
   # GH_PROMPT_DISABLED and no prompt: disabled in its configuration. It refuses -e otherwise.
-  if ((edit || ! (have_file || ${#messages[@]} || no_edit))) \
-    && ! { [[ -t 0 && -t 1 && -z ${GH_PROMPT_DISABLED+set} ]] \
-      && [[ $(hub::gh_query config get prompt) != disabled ]]; }; then
-    ((! edit)) || hub::die "-e opens gh's editor, which needs a terminal (give the message with" \
-      '-m or -F)'
-    hub::die 'gh prompts for the title and body, which needs a terminal (give the message' \
-      'with -m or -F)'
+  if ((edit || ! (have_file || ${#messages[@]} || no_edit))); then
+    if [[ ! -t 0 || ! -t 1 ]]; then
+      why='needs a terminal'
+    elif [[ -n ${GH_PROMPT_DISABLED+set} ]]; then
+      why='GH_PROMPT_DISABLED turns off'
+    elif [[ $(hub::gh_query config get prompt) == disabled ]]; then
+      why="gh's prompt setting turns off"
+    fi
+    if [[ -n $why ]]; then
+      ((! edit)) || hub::die "-e opens gh's editor, which $why (give the message with -m or -F)"
+      hub::die "gh prompts for the title and body, which $why (give the message with -m or -F)"
+    fi
   fi
   ((! edit)) || create+=(--editor)
   ((! no_edit)) || create+=(--fill-first)

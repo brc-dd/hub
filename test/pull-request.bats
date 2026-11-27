@@ -521,9 +521,10 @@ stub_pulls() {
   run hub pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
   assert_output_equals "$expected"
+  # In a terminal the reason is the variable the tests set.
   run in_terminal "$HUB_BIN" pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
-  assert_output_contains "$expected"
+  assert_output_contains "hub pull-request: -e opens gh's editor, which GH_PROMPT_DISABLED turns"
   unset GH_PROMPT_DISABLED
   run in_terminal bash -o pipefail -c '"$HUB_BIN" pull-request -p -e -m Fix | cat' </dev/null
   assert_status 1
@@ -567,9 +568,10 @@ stub_pulls() {
   local expected='hub pull-request: gh prompts for the title and body, which needs a terminal'
   expected+=' (give the message with -m or -F)'
   assert_output_equals "$expected"
+  # In a terminal the reason is the variable the tests set.
   run in_terminal "$HUB_BIN" pull-request -p </dev/null
   assert_status 1
-  assert_output_contains "$expected"
+  assert_output_contains 'gh prompts for the title and body, which GH_PROMPT_DISABLED turns off'
   unset GH_PROMPT_DISABLED
   run hub pull-request -p </dev/null
   assert_status 1
@@ -601,12 +603,12 @@ stub_pulls() {
   unset GH_PROMPT_DISABLED
   stub_gh 'config get prompt' disabled
   stub_create
-  local expected='hub pull-request: gh prompts for the title and body, which needs a terminal'
-  expected+=' (give the message with -m or -F)'
+  local expected="hub pull-request: gh prompts for the title and body, which gh's prompt"
+  expected+=' setting turns off (give the message with -m or -F)'
   run in_terminal "$HUB_BIN" pull-request -p </dev/null
   assert_status 1
   assert_output_contains "$expected"
-  expected="hub pull-request: -e opens gh's editor, which needs a terminal"
+  expected="hub pull-request: -e opens gh's editor, which gh's prompt setting turns off"
   expected+=' (give the message with -m or -F)'
   run in_terminal "$HUB_BIN" pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
