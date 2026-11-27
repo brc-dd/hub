@@ -124,19 +124,145 @@ $warning topic is ahead of main"
   assert_equals "$(tip main)" "$was"
 }
 
-@test "hub sync keeps a branch deleted on the remote that is not merged, squash merges included" {
+# merged_prs REPO BRANCH [OID...] : gh answers that REPO merged pull requests from BRANCH at OIDs.
+merged_prs() {
+  local repo=$1 branch=$2
+  shift 2
+  stub_gh "pr list --repo github.com/$repo --head $branch --state merged --limit 100 \
+--json headRefOid --jq .[].headRefOid" "$(printf '%s\n' "$@")"
+}
+
+# squashed_topic : a clone of mislav/dotfiles whose pushed branch topic was squashed into main
+# and deleted on the server; was is topic's tip.
+squashed_topic() {
   serve_github mislav/dotfiles
   clone_served mislav/dotfiles
   pushed_branch topic
   was=$(tip topic)
   git -C "$(server_dir mislav/dotfiles)" update-ref -d refs/heads/topic
   server_commit mislav/dotfiles main 'Squashed topic' >/dev/null
+}
+
+@test "hub sync keeps a branch deleted on the remote that no pull request merged" {
+  squashed_topic
+  merged_prs mislav/dotfiles topic
   run hub sync
   assert_success
   assert_line_equals 0 \
     "$warning topic was deleted on origin, but is not merged into origin/main"
   assert_equals "$(tip topic)" "$was"
   assert_equals "$(git config branch.topic.remote)" origin
+}
+
+@test "hub sync deletes a squash-merged branch whose pull request was merged at its tip" {
+  squashed_topic
+  was_main=$(tip main)
+  merged_prs mislav/dotfiles topic "$was"
+  run hub sync
+  assert_success
+  assert_line_equals 0 "Deleted branch topic (was $(short "$was"))."
+  assert_line_equals 1 "Updated branch main (was $(short "$was_main"))."
+  assert_equals "${#lines[@]}" 2
+  assert_equals "$(tip topic)" ''
+  assert_equals "$(git config --get-regexp '^branch\.topic\.')" ''
+}
+
+@test "hub sync finds the merged pull request among others from a branch of that name" {
+  squashed_topic
+  merged_prs mislav/dotfiles topic 1111111111111111111111111111111111111111 "$was" \
+    2222222222222222222222222222222222222222
+  run hub sync
+  assert_success
+  assert_line_equals 0 "Deleted branch topic (was $(short "$was"))."
+  assert_equals "$(tip topic)" ''
+}
+
+@test "hub sync keeps a squash-merged branch that has commits past the pull request's head" {
+  squashed_topic
+  merged_prs mislav/dotfiles topic "$was"
+  commit_on topic 'one more thing'
+  now=$(tip topic)
+  run hub sync
+  assert_success
+  assert_line_equals 0 \
+    "$warning topic was deleted on origin, but is not merged into origin/main"
+  assert_equals "$(tip topic)" "$now"
+}
+
+@test "hub sync switches away from a squash-merged current branch before deleting it" {
+  squashed_topic
+  git switch -q topic
+  merged_prs mislav/dotfiles topic "$was"
+  run hub sync
+  assert_success
+  assert_output_contains "Deleted branch topic (was $(short "$was"))."
+  assert_equals "$(git symbolic-ref HEAD)" refs/heads/main
+  assert_equals "$(tip topic)" ''
+}
+
+@test "hub sync keeps a squash-merged branch when gh fails or is missing" {
+  squashed_topic
+  stub_gh 'pr list *' '' 1
+  run hub sync
+  assert_success
+  assert_line_equals 0 \
+    "$warning topic was deleted on origin, but is not merged into origin/main"
+  assert_equals "$(tip topic)" "$was"
+  PATH=$(no_gh_path) run hub sync
+  assert_success
+  assert_output_equals "$warning topic was deleted on origin, but is not merged into origin/main"
+  assert_equals "$(tip topic)" "$was"
+}
+
+@test "hub sync asks the project for the merged pull request of a branch pushed to a fork" {
+  serve_github dotcom/dotfiles mislav/dotfiles
+  clone_served mislav/dotfiles
+  git remote add upstream https://github.com/dotcom/dotfiles.git
+  git fetch -q upstream
+  pushed_branch topic
+  was=$(tip topic)
+  git -C "$(server_dir mislav/dotfiles)" update-ref -d refs/heads/topic
+  server_commit dotcom/dotfiles main 'Squashed topic' >/dev/null
+  merged_prs dotcom/dotfiles topic "$was"
+  run hub sync
+  assert_success
+  assert_output_contains "Deleted branch topic (was $(short "$was"))."
+  assert_equals "$(tip topic)" ''
+  assert_gh_called 'pr list --repo github.com/dotcom/dotfiles --head topic *'
+}
+
+@test "hub sync asks about the upstream branch's name when the local branch has another" {
+  squashed_topic
+  git branch -q -m topic mine
+  merged_prs mislav/dotfiles topic "$was"
+  run hub sync
+  assert_success
+  assert_line_equals 0 "Deleted branch mine (was $(short "$was"))."
+  assert_equals "$(tip mine)" ''
+}
+
+@test "hub sync does not ask gh about a branch deleted on a remote that is not on GitHub" {
+  serve_github git.example.com/team/app
+  git clone -q https://git.example.com/team/app.git app && cd app
+  pushed_branch topic
+  was=$(tip topic)
+  git -C "$(server_dir git.example.com/team/app)" update-ref -d refs/heads/topic
+  run hub sync origin
+  assert_success
+  assert_output_equals "$warning topic was deleted on origin, but is not merged into origin/main"
+  assert_equals "$(tip topic)" "$was"
+  assert_gh_not_called
+}
+
+@test "hub --noop sync prints the deletion of a squash-merged branch and keeps it" {
+  squashed_topic
+  merged_prs mislav/dotfiles topic "$was"
+  # --noop prints the fetch instead of running it: the branch is gone only once it was pruned.
+  git fetch -q --prune origin
+  run hub --noop sync
+  assert_success
+  assert_output_contains 'git branch -D -- topic'
+  assert_equals "$(tip topic)" "$was"
 }
 
 @test "hub sync switches away from the current branch before deleting it" {

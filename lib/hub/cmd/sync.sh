@@ -13,12 +13,17 @@
 #   ahead of its upstream, or diverged       left alone, with a warning
 #   upstream deleted, merged into REMOTE's   deleted (the current branch is first switched
 #     default branch                           to the default branch, when that exists here)
+#   upstream deleted, its pull request       deleted the same way (a squash or rebase merge)
+#     merged at the branch's tip
 #   upstream deleted, not merged             left alone, with a warning
 #
 # Symbolic refs and branches without an upstream, other than the default branch, are left alone.
 # A branch whose upstream is a local branch, or on a remote that could not be fetched, is never
-# deleted; a squash-merged branch counts as not merged. The default branch is held against its
-# own upstream only when it has commits that REMOTE's lacks. Local commits are never discarded:
+# deleted. A squash or rebase merge leaves a branch out of the default branch's history, so for
+# a GitHub remote hub asks gh for a merged pull request from that branch whose head is the
+# branch's tip; a branch with commits past that head stays, and so does every such branch
+# without gh or without its answer. The default branch is held against its own upstream only
+# when it has commits that REMOTE's lacks. Local commits are never discarded:
 # a branch checked out in another work tree is left alone with a warning, and git refuses
 # non-fast-forwards and shows its message. A branch that is not checked out moves by a fetch
 # from the repository itself, which settings against local paths (protocol.file.allow,
@@ -148,7 +153,8 @@ hub_cmd_sync() {
           hub::warn "$name was deleted on $tracked, but it is the default branch of $remote;" \
             'leaving it alone'
         elif git merge-base --is-ancestor "refs/heads/$name" "refs/remotes/$remote/$default" \
-          2>/dev/null; then
+          2>/dev/null || _hub_sync_merged_pr "$host" "$owner/$repo" \
+          "${upstream#"refs/remotes/$tracked/"}" "$oid"; then
           _hub_sync_delete "$name" "$default" "$current" "$tracked" || failed=1
           # It may have switched to the default branch, which the branches after it may track.
           current=$(hub::current_branch) || current=''
@@ -182,6 +188,17 @@ _hub_sync_update() {
   fi
   [[ ${HUB_NOOP-} == 1 ]] && return 0
   printf 'Updated branch %s (was %s).\n' "$1" "$(git rev-parse --short "$2")"
+}
+
+# _hub_sync_merged_pr HOST OWNER/REPO BRANCH OID : GitHub merged a pull request from BRANCH at OID.
+_hub_sync_merged_pr() {
+  local heads
+  [[ -n $1 ]] || return 1
+  # A squash or rebase merge leaves the branch out of the default branch's history: GitHub knows.
+  # Without gh, bash's "command not found" goes to /dev/null too, and the branch stays.
+  heads=$(gh pr list --repo "$1/$2" --head "$3" --state merged --limit 100 --json headRefOid \
+    --jq '.[].headRefOid' 2>/dev/null) || return 1
+  [[ $'\n'$heads$'\n' == *$'\n'"$4"$'\n'* ]]
 }
 
 # _hub_sync_delete BRANCH DEFAULT CURRENT REMOTE : delete BRANCH, switching away when current.
