@@ -98,6 +98,41 @@ jobs:
       - run: pnpm build
         working-directory: docs
 
+  formula:
+    name: formula
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # The tap is this repository, so the formula of every commit has to build the release
+      # it names. brew clones the tap, and a clone needs a branch to check out.
+      - name: Tap this checkout
+        run: |
+          git switch --quiet --create ci-tap
+          brew tap brc-dd/hub "$GITHUB_WORKSPACE"
+
+      - name: Install the release the formula names
+        run: |
+          brew install brc-dd/hub/hub
+          brew test brc-dd/hub/hub
+
+      # --HEAD builds the main branch on GitHub, which is this commit after a push to main.
+      - name: Install main, with its man pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          brew uninstall brc-dd/hub/hub
+          brew install --HEAD brc-dd/hub/hub
+          brew test --HEAD brc-dd/hub/hub
+          test -e "$(brew --prefix)/share/man/man1/hub-sync.1"
+          hub version
+
   lockfile:
     name: actions.lock
     runs-on: ubuntu-latest
