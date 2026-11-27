@@ -392,6 +392,85 @@ assert_untouched() {
   assert_gh_not_called
 }
 
+@test "hub cherry-pick USER@SHA picks the commit from USER's copy of the project" {
+  setup_commit
+  GIT_TRACE=$HUB_TEST_TMP/trace run hub cherry-pick "jingweno@$next"
+  assert_success
+  assert_equals "$(git rev-parse HEAD^)" "$base"
+  assert_equals "$(git log -1 --format=%s)" 'Fix more'
+  assert_fetched_from https://github.com/jingweno/app.git
+  assert_equals "$(git remote)" origin
+  assert_equals "$(gh_calls)" 'gh config get git_protocol -h github.com'
+}
+
+@test "hub cherry-pick USER@SHA expands a short id in USER's copy" {
+  setup_commit
+  stub_gh "api --hostname github.com repos/JingWeno/app/commits/${pick:0:7} --jq .sha" "$pick"
+  run hub cherry-pick -x "JingWeno@${pick:0:7}"
+  assert_success
+  assert_equals "$(git rev-parse HEAD^)" "$base"
+  assert_output_contains 'Fix the build'
+  assert_equals "$(git log -1 --format=%b)" "(cherry picked from commit $pick)"
+}
+
+@test "hub cherry-pick USER@SHA fetches through a remote that points at USER's copy" {
+  setup_commit
+  git remote add contributor https://github.com/jingweno/app.git
+  GIT_TRACE=$HUB_TEST_TMP/trace run hub cherry-pick "jingweno@$pick"
+  assert_success
+  assert_picked "$pick"
+  assert_fetched_from contributor
+}
+
+@test "hub cherry-pick USER@SHA takes the repository's name and host from the project" {
+  serve_github git.example.com/octo/app git.example.com/jingweno/app
+  mkdir "$GH_CONFIG_DIR"
+  printf 'git.example.com:\n    user: mislav\n' >"$GH_CONFIG_DIR/hosts.yml"
+  stub_gh 'config get git_protocol -h git.example.com' https
+  git clone -q https://git.example.com/octo/app.git app && cd app
+  run hub --noop cherry-pick jingweno@abcdef1234567890abcdef1234567890abcdef12
+  assert_success
+  assert_line_equals 0 "git fetch --quiet --no-tags --refmap= --no-write-fetch-head -- \
+https://git.example.com/jingweno/app.git abcdef1234567890abcdef1234567890abcdef12"
+}
+
+@test "hub cherry-pick leaves a USER@SHA word that git reads as a commit to git" {
+  setup_commit
+  git fetch -q https://github.com/jingweno/app.git "$pick"
+  git branch -q 'jingweno@abcdef1' "$pick"
+  run hub cherry-pick jingweno@abcdef1
+  assert_success
+  assert_picked "$pick"
+  assert_gh_not_called
+}
+
+@test "hub cherry-pick leaves words that are not USER@SHA to git" {
+  local word
+  setup_commit
+  for word in jingweno@abcde jingweno@abcdefg jingweno/app@abcdef1 @abcdef1 a_b_c@abcdef1 \
+    jingweno@abcdef1234567890abcdef1234567890abcdef123; do
+    run hub cherry-pick "$word"
+    assert_failure
+    assert_output_contains "bad revision '$word'"
+  done
+  assert_untouched
+  assert_gh_not_called
+}
+
+@test "hub cherry-pick USER@SHA needs a GitHub remote, and a work tree" {
+  make_repo work
+  run hub cherry-pick jingweno@abcdef1
+  assert_status 1
+  assert_output_equals \
+    'hub cherry-pick: no GitHub remote found (looked for upstream, github, origin)'
+  mkdir "$HUB_TEST_TMP/outside"
+  cd "$HUB_TEST_TMP/outside" || return 1
+  run hub cherry-pick jingweno@abcdef1
+  assert_status 1
+  assert_output_contains 'not a git repository'
+  assert_gh_not_called
+}
+
 @test "hub cherry-pick refuses to run outside a work tree" {
   mkdir outside
   cd outside || return 1
