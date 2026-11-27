@@ -57,6 +57,69 @@ gh config get git_protocol -h github.com'
   [[ ! -e .git ]]
 }
 
+@test "init -g, a commit, then create --push publishes the repository" {
+  git init -q --bare "$(server_dir mislav/dotfiles)"
+  hub init -g -q dotfiles && cd dotfiles
+  git commit -q --allow-empty -m 'And so, it begins.'
+  stub_gh 'repo create *' ''
+  run hub --noop create --public --push
+  assert_success
+  assert_output_equals 'gh repo create github.com/mislav/dotfiles --public
+git push --set-upstream origin HEAD'
+  run hub create --public --push
+  assert_success
+  assert_gh_called 'repo create github.com/mislav/dotfiles --public'
+  assert_equals "$(git remote)" origin
+  assert_equals "$(server_ref mislav/dotfiles main)" "$(tip main)"
+}
+
+@test "git --bare init DIR makes the bare repository in DIR, with -g too" {
+  git init -q work && cd work
+  run hub --bare init -q ../repo.git
+  assert_success
+  assert_equals "$(git -C ../repo.git rev-parse --is-bare-repository)" true
+  [[ ! -e HEAD && ! -e objects ]]
+  run hub --bare init -g -q ../dotfiles.git
+  assert_success
+  assert_equals "$(git -C ../dotfiles.git remote get-url origin)" \
+    https://github.com/mislav/dotfiles.git
+  assert_equals "$(git remote)" ''
+  run hub --noop --bare init -g ../other.git
+  assert_success
+  assert_output_equals 'git init --bare ../other.git
+git -C ../other.git remote add -- origin https://github.com/mislav/other.git'
+  # Without a directory the repository is the current one, as in git.
+  mkdir ../here.git && cd ../here.git
+  run hub -c init.defaultBranch=trunk --bare init -q
+  assert_success
+  assert_equals "$(git rev-parse --is-bare-repository)" true
+  assert_equals "$(git symbolic-ref HEAD)" refs/heads/trunk
+}
+
+@test "init -g on a line hub cannot read goes to git with its -g, which git refuses" {
+  local line
+  for line in '-g -qb trunk proj' '-qgb trunk proj' '-g --initial-b trunk proj'; do
+    # shellcheck disable=SC2086  # the words of a command line
+    run hub init $line
+    assert_status 129
+    assert_output_contains "unknown switch \`g'"
+    [[ ! -e proj ]]
+  done
+  assert_gh_not_called
+}
+
+@test "init -g names the repository after the directory given, whatever cd makes of the word" {
+  mkdir -p cdp/actual work/proj other && ln -s actual cdp/proj && cd work
+  CDPATH=$HUB_TEST_TMP/cdp run hub init -g -q proj
+  assert_success
+  assert_equals "$(git -C proj remote get-url origin)" https://github.com/mislav/proj.git
+  mkdir -- - && cd ../other && cd ../work
+  run hub init -g -q -
+  assert_status 1
+  assert_output_contains 'hub init: cannot name a repository after -'
+  [[ ! -e ./-/.git ]]
+}
+
 @test "init -g uses ssh when gh's git_protocol is ssh, and GH_HOST for the host" {
   stub_gh 'config get git_protocol -h github.com' ssh
   run hub init -g -q one

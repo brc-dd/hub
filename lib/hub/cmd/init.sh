@@ -45,6 +45,8 @@ hub_cmd_init() {
   local valued='--template --separate-git-dir --object-format --ref-format -b --initial-branch'
   local dir=. top host login name
   local -a line at=()
+  # A line hub cannot read goes to git as typed, -g included: git then says what is wrong.
+  hub::scan "$valued" "$@"
   hub::drop_flag g "$valued" "$@" || hub::exec_git init "$@"
   line=("${HUB_ARGS[@]}")
   hub::scan "$valued" "${line[@]}"
@@ -56,7 +58,9 @@ hub_cmd_init() {
   fi
   # git init creates a missing directory: its name is then the last part of the word.
   if [[ -d $dir ]]; then
-    top=$(cd -- "$dir" && pwd -P) || exit 1
+    # With ./ in front, cd reads neither - as the previous directory nor CDPATH.
+    top=$dir && [[ $top == /* ]] || top=./$top
+    top=$(cd -- "$top" && pwd -P) || exit 1
   else
     top=${dir%"${dir##*[!/]}"}
   fi

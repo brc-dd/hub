@@ -168,6 +168,7 @@ fi
 
 HUB_NOOP=0
 hub_keep_git_dir=0
+hub_bare=()
 [[ -z ${GIT_DIR+set} ]] || hub_keep_git_dir=1
 hub_globals=()
 unset hub_word
@@ -182,8 +183,12 @@ while (($#)); do
       (($#)) || break
       hub_globals+=("$1")
       ;;
-    --git-dir=* | --bare)
+    --git-dir=*)
       hub_keep_git_dir=1
+      hub_globals+=("$1")
+      ;;
+    --bare)
+      hub_bare+=("${#hub_globals[@]}")
       hub_globals+=("$1")
       ;;
     --version | -v | --help | -h | [!-]* | '')
@@ -212,6 +217,20 @@ if [[ -z ${hub_word+set} || ! $hub_name =~ ^[a-z][a-z0-9-]*$ ]] \
   fi
   hub_refuse_git_is_hub
   exec git "$@"
+fi
+
+if ((${#hub_bare[@]})) && [[ $hub_name == init ]]; then
+  # git init takes a --bare before the command as its own option: the repository is the
+  # directory it names. Left before the alias, git would export the current directory as
+  # GIT_DIR, and git init would create the repository there.
+  hub_words=()
+  for ((hub_i = 0; hub_i < ${#hub_globals[@]}; hub_i++)); do
+    [[ " ${hub_bare[*]} " == *" $hub_i "* ]] || hub_words+=("${hub_globals[hub_i]}")
+  done
+  hub_globals=("${hub_words[@]}")
+  set -- --bare "$@"
+elif ((${#hub_bare[@]})); then
+  hub_keep_git_dir=1
 fi
 
 hub_require_bash5
