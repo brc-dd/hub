@@ -167,6 +167,23 @@ squashed_topic() {
   assert_equals "$(git config --get-regexp '^branch\.topic\.')" ''
 }
 
+@test "hub sync asks gh about the branch's name on the remote, whatever the fetch refspec" {
+  serve_github mislav/dotfiles
+  clone_served mislav/dotfiles
+  git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/heads/*'
+  git fetch -q origin
+  git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/heads/main
+  git branch -q topic refs/heads/main && commit_on topic work
+  git push -q -u origin refs/heads/topic:refs/heads/topic
+  was=$(tip topic)
+  git -C "$(server_dir mislav/dotfiles)" update-ref -d refs/heads/topic
+  merged_prs mislav/dotfiles topic "$was"
+  run hub sync
+  assert_success
+  assert_output_contains "Deleted branch topic (was $(short "$was"))."
+  assert_equals "$(tip topic)" ''
+}
+
 @test "hub sync finds the merged pull request among others from a branch of that name" {
   squashed_topic
   merged_prs mislav/dotfiles topic 1111111111111111111111111111111111111111 "$was" \

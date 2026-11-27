@@ -67,11 +67,12 @@
 
 hub_cmd_sync() {
   local remote='' default='' current='' failed=0 line name oid symref tracked upstream track r there
+  local remoteref
   local host owner repo worktrees gitdir stuck moved
   local format='%(refname:lstrip=2)%1f%(objectname)%1f%(symref)%1f%(upstream:remotename)'
   local -a operands=() lines=() locals=() last=() fetched=() others=() ordered=()
   local -A waiting=()
-  format+='%1f%(upstream)%1f%(upstream:track,nobracket)'
+  format+='%1f%(upstream)%1f%(upstream:track,nobracket)%1f%(upstream:remoteref)'
   hub::normalize_opts '' '' "$@"
   set -- "${HUB_ARGS[@]}"
   while (($#)); do
@@ -140,7 +141,7 @@ hub_cmd_sync() {
     ((moved)) || stuck=1
   done
   for line in "${lines[@]}" "${last[@]}" "${ordered[@]}"; do
-    IFS=$'\x1f' read -r name oid symref tracked upstream track <<<"$line"
+    IFS=$'\x1f' read -r name oid symref tracked upstream track remoteref <<<"$line"
     [[ -z $symref ]] || continue
     # The project's copy is the source of truth for the default branch, even in a fork's clone:
     # once it has every commit of the branch, what the branch tracks does not matter.
@@ -179,7 +180,7 @@ hub_cmd_sync() {
             'leaving it alone'
         elif git merge-base --is-ancestor "refs/heads/$name" "refs/remotes/$remote/$default" \
           2>/dev/null || _hub_sync_merged_pr "$host" "$owner/$repo" \
-          "${upstream#"refs/remotes/$tracked/"}" "$oid"; then
+          "${remoteref#refs/heads/}" "$oid"; then
           _hub_sync_delete "$name" "$default" "$current" "$tracked" || failed=1
           # It may have switched to the default branch, which the branches after it may track.
           current=$(hub::current_branch) || current=''
