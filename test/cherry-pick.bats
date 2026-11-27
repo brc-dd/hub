@@ -76,6 +76,20 @@ assert_untouched() {
   assert_picked "$pick"
 }
 
+@test "hub cherry-pick refuses an answer that is not the id typed, as for a branch of that name" {
+  setup_commit
+  local other=1111111111111111111111111111111111111111
+  stub_gh 'api --hostname github.com repos/jingweno/app/commits/defaced --jq .sha' "$other"
+  run hub cherry-pick https://github.com/jingweno/app/commit/defaced
+  assert_status 1
+  assert_output_equals \
+    'hub cherry-pick: no such commit: https://github.com/jingweno/app/commit/defaced'
+  run hub cherry-pick jingweno@defaced
+  assert_status 1
+  assert_output_equals 'hub cherry-pick: no such commit: jingweno@defaced'
+  assert_equals "$(git rev-parse HEAD)" "$base"
+}
+
 @test "hub cherry-pick reads the other forms of a commit URL" {
   local url
   setup_commit

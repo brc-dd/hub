@@ -85,7 +85,9 @@ hub_cmd_cherry_pick() {
       sha=$(gh api --hostname "${hosts[i]}" \
         "repos/${owners[i]}/${repos[i]}/commits/$sha" --jq .sha) || exit
       sha=${sha,,}
-      [[ $sha =~ ^[0-9a-f]{40}$ ]] || hub::die "no such commit: $(hub::shown "${args[i]}")"
+      # The API takes a branch or tag of that name too: only the id that was typed will do.
+      [[ $sha =~ ^[0-9a-f]{40}$ && $sha == "${shas[i],,}"* ]] \
+        || hub::die "no such commit: $(hub::shown "${args[i]}")"
     elif ((${#sha} > 40)); then
       hub::die "not a commit id: $(hub::shown "${args[i]}")"
     fi
