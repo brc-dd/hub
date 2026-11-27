@@ -31,9 +31,9 @@ Two rules decide what the flags mean:
 | `hub checkout PULL-REQUEST-URL [BRANCH]` | Yes | `gh pr checkout URL [-b BRANCH]`; `-b`, `--detach` and `--recurse-submodules` pass through. | `-f` is refused: gh's `--force` resets the branch. `--detach` with a branch name is refused. Other options are errors; a line with `--pathspec-from-file` or `--pathspec-file-nul` is plain git checkout. |
 | `hub merge PULL-REQUEST-URL` | Yes | Fetches the pull request's head and merges it locally with the merge button's message and `--no-ff`. | A URL of some of its changes (`.../pull/N/commits/SHA`, `.../pull/N/files/SHA`) or of its patch is plain git merge; other pages of the pull request merge it whole. |
 | `hub am URL`, `hub apply URL` | Partly | Pull request, commit and comparison URLs (`compare/BASE...HEAD`) are downloaded through `gh api`: a patch series for `am`, one diff for `apply`. | A two-dot `compare/A..B` reaches git as given. Gist URLs are not supported; use `gh gist clone ID` and apply the file. |
-| `hub cherry-pick COMMIT-URL` | Partly | Fetches the commit from its repository and cherry-picks it; a short id is expanded through `gh api`. | `USER@SHA` is not supported; use the commit's URL. |
-| `hub init -g` | No | | Use `git init && gh repo create --source=.`. |
-| `hub submodule add OWNER/REPO DIR` | No | | Use `git submodule add https://github.com/OWNER/REPO.git DIR`. |
+| `hub cherry-pick COMMIT-URL`, `hub cherry-pick USER@SHA` | Yes | Fetches the commit from its repository and cherry-picks it; a short id is expanded through `gh api`. | `USER@SHA` needs 7 to 40 hex digits, and a word git reads as a commit of this repository stays git's. No remote is added for USER. |
+| `hub init -g` | Yes | `git init`, then `git remote add origin` for your repository named after the directory. | Nothing is created on GitHub: `hub create` does that. |
+| `hub submodule add [-p] [OWNER/]REPO [DIR]` | Yes | `git submodule add URL [DIR]` on the default host; `REPO` alone is yours. | The protocol is gh's `git_protocol`; `-p` is ssh once. |
 
 ## New commands
 
@@ -51,20 +51,16 @@ Two rules decide what the flags mean:
 | `hub fork [--no-remote] [--remote-name NAME] [--org ORG]` | Yes | GitHub's fork API through `gh api`, then the remote named after you or the organization, for the fork GitHub answers with; `--fork-name` and `--default-branch-only` too, and an existing fork is reused under its own name. | Nothing is fetched: run `git fetch NAME` once the fork exists. |
 | `hub delete [-y] [ORG/]NAME` | Yes | `gh repo delete [--yes]`. | Needs the `delete_repo` scope: `gh auth refresh -s delete_repo`. |
 | `hub ci-status [-v] [COMMIT]` | Partly | GitHub's combined verdict on checks and statuses; exit 0 success, 1 failure, 2 pending, 3 no status. | `-f FORMAT` and `--color` are not supported; use `gh pr checks`. `-v` shows the first 100 checks. |
-| `hub sync [REMOTE]` | Partly | Fetches with `--prune`, fast-forwards branches that are behind, deletes merged branches whose upstream is gone. A branch checked out in another work tree is left alone, with a warning. | `--color` is not supported. A squash-merged branch is kept, with a warning. With git older than 2.48, git fetch does not create `refs/remotes/REMOTE/HEAD`; run `git remote set-head REMOTE --auto` once so that sync knows a non-GitHub remote's default branch. |
+| `hub sync [REMOTE]` | Partly | Fetches with `--prune`, fast-forwards branches that are behind, deletes merged branches whose upstream is gone. A branch checked out in another work tree is left alone, with a warning. | `--color` is not supported. A branch merged by squash or rebase is deleted when GitHub merged its pull request at the branch's tip; without gh it is kept, with a warning. With git older than 2.48, git fetch does not create `refs/remotes/REMOTE/HEAD`; run `git remote set-head REMOTE --auto` once so that sync knows a non-GitHub remote's default branch. |
 | `hub alias [-s] [SHELL]` | Yes | bash, zsh, sh, ksh, dash, fish, csh and tcsh. | |
 | `hub help [COMMAND]`, `hub version` | Yes | Each command's manual is its module's header. | |
 | `hub --noop` | Yes | Prints the git and gh commands hub would run. | For hub's commands, git's global options are not printed; a plain git command is printed as given. |
 
 ## Not implemented, on purpose
 
-- `hub init -g`: use `git init && gh repo create --source=.`.
-- `hub submodule add OWNER/REPO`: use
-  `git submodule add https://github.com/OWNER/REPO.git DIR`.
 - `OWNER/REPO` alone in `remote add`: name the remote,
   `hub remote add OWNER OWNER/REPO`.
 - Gist URLs in `am` and `apply`: use `gh gist clone ID`, then apply the file.
-- `USER@SHA` in `cherry-pick`: use the commit's URL.
 - `-i ISSUE` in `pull-request`: link the issue in the body, or use `gh api`.
 - Milestones by number in `pull-request`: use the milestone's name.
 - `-f FORMAT` placeholders (`%I`, `%t`, ...): use gh's `--json` with `--jq`

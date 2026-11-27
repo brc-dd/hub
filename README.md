@@ -93,7 +93,9 @@ prints git's:
 | `checkout PULL-REQUEST-URL [BRANCH]` | Checks the pull request out with `gh pr checkout`. |
 | `merge PULL-REQUEST-URL` | Merges the pull request locally, with GitHub's message. |
 | `am URL`, `apply URL` | Applies a pull request, commit or comparison. |
-| `cherry-pick COMMIT-URL` | Fetches the commit, then cherry-picks it. |
+| `cherry-pick COMMIT-URL`, `cherry-pick USER@SHA` | Fetches the commit, then cherry-picks it. |
+| `init -g [DIR]` | Adds `origin` for your GitHub repository named after the directory. |
+| `submodule add [-p] [OWNER/]REPO [PATH]` | Adds a GitHub repository as a submodule. |
 
 hub's own commands take only the options in their manuals. gh's commands
 take gh's options; hub turns `show` into `view` and adds `list` when the

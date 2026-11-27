@@ -8,6 +8,18 @@ All notable changes to hub are documented here. The format follows
 
 ### Added
 
+- `sync` deletes a branch whose upstream is gone when GitHub merged its pull
+  request at the branch's tip, so a branch merged by squash or rebase is
+  cleaned up too. hub asks gh for the merged pull request. A branch with
+  commits past the pull request's head is kept with the warning, and so is
+  every such branch without gh.
+- `cherry-pick USER@SHA`, hub 2.x's second form: picks the commit from USER's
+  copy of the project, unless git reads the word as a commit of this
+  repository.
+- `init -g`: after `git init`, adds the remote `origin` for your GitHub
+  repository named after the directory.
+- `submodule add [-p] [OWNER/]REPO [PATH]`: the repository may be a GitHub
+  shorthand.
 - A manuals website at https://brc-dd.github.io/hub/: `script/site DIR`
   (`make site`) renders the manuals that `hub help` prints as static HTML,
   and the Pages workflow publishes them on every push to `main` that changes
