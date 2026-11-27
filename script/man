@@ -76,7 +76,11 @@ function link(ref,   name, url) {
 # links(TEXT) : the comma-separated references of TEXT as links.
 function links(s,   out, i, n, ref) {
   n = split(s, ref, /, */); out = ""
-  for (i = 1; i <= n; i++) out = out (i > 1 ? ", " : "") link(ref[i])
+  for (i = 1; i <= n; i++) {
+    # A line that ends in a comma goes on in the next one.
+    if (ref[i] == "") out = out ","
+    else out = out (i > 1 ? ", " : "") link(ref[i])
+  }
   return out
 }
 # enter(BLOCK) : end the block in progress and start BLOCK: text, literal, list, refs or none.

@@ -245,6 +245,36 @@ A new paragraph starts outside code: \<y\>.'
 </dd>'
 }
 
+@test "a SEE ALSO list that goes on in the next line keeps every link" {
+  make_fixture
+  cat >fixture/lib/hub/cmd/zz.sh <<'SH'
+# NAME
+#     hub-zz - Do it
+#
+# SEE ALSO
+#     hub-sync(1), hub(1),
+#     gh-pr-create(1)
+SH
+  run fixture/script/man --markdown hub-zz
+  assert_success
+  assert_output_contains '[`hub-sync(1)`](./hub-sync), [`hub(1)`](./hub),
+[`gh-pr-create(1)`](https://cli.github.com/manual/gh_pr_create)'
+  run fixture/script/man --roff hub-zz
+  assert_success
+  assert_output_contains 'hub\-sync(1), hub(1),
+gh\-pr\-create(1)'
+  local file page
+  for file in "$HUB_TEST_ROOT"/bin/hub "$HUB_TEST_ROOT"/lib/hub/cmd/*.sh; do
+    page=${file##*/} page=hub-${page%.sh}
+    [[ $file != */bin/hub ]] || page=hub
+    run "$HUB_TEST_ROOT/script/man" --markdown "$page"
+    assert_success
+    # A link without a name or a target.
+    assert_output_lacks '[``]'
+    assert_output_lacks '](./hub-)'
+  done
+}
+
 @test "the Markdown of hub's own manual links every command to its page" {
   local file name
   run man_pages --markdown hub
