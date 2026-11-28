@@ -59,6 +59,7 @@ in_terminal() {
 }
 
 DOTFILES='pr create --repo github.com/mislav/dotfiles'
+OCTOCAT='pr create --repo github.com/octocat/dotfiles'
 USAGE='usage: hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [(-m MESSAGE)... | -F FILE]'
 
 stub_create() { stub_gh 'pr create *' 'https://github.com/mislav/dotfiles/pull/1'; }
@@ -348,6 +349,25 @@ stub_pulls() {
   assert_gh_called 'pr create --repo github.com/mislav/dotfiles --head topic *'
 }
 
+@test "hub pull-request -h BRANCH is a branch where the current branch is pushed: your fork" {
+  fork_repo
+  stub_create
+  run hub --noop pull-request -h other -m 'Fix the bug'
+  assert_success
+  assert_output_equals "gh $OCTOCAT --head mislav:other --title Fix\\ the\\ bug --body ''"
+  # An owner on the line stays, and the project's own owner is dropped: gh takes none there.
+  run hub --noop pull-request -h alice:other -m 'Fix the bug'
+  assert_output_equals "gh $OCTOCAT --head alice:other --title Fix\\ the\\ bug --body ''"
+  run hub --noop pull-request -h OctoCat:release -b stable -m 'Fix the bug'
+  assert_output_equals \
+    "gh $OCTOCAT --base stable --head release --title Fix\\ the\\ bug --body ''"
+  # Where the current branch pushes to the project, the branch is the project's.
+  git branch -q --set-upstream-to=origin/main
+  git config branch.feature.pushRemote origin
+  run hub --noop pull-request -h other -m 'Fix the bug'
+  assert_output_equals "gh $OCTOCAT --head other --title Fix\\ the\\ bug --body ''"
+}
+
 @test "hub pull-request -h works under GH_REPO outside a repository" {
   stub_gh 'pr create *' ''
   GH_REPO=octocat/dotfiles run hub pull-request -h mislav:topic -m 'Fix the bug'
@@ -516,15 +536,15 @@ stub_pulls() {
 @test "hub pull-request -e without a terminal refuses before pushing, as gh would" {
   feature_repo
   stub_create
-  local expected="hub pull-request: -e opens gh's editor, which needs a terminal"
-  expected+=' (give the message with -m or -F)'
+  local expected='hub pull-request: -e opens the editor, which needs a terminal'
+  expected+=' (drop -e to send the message as it is)'
   run hub pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
   assert_output_equals "$expected"
   # In a terminal the reason is the variable the tests set.
   run in_terminal "$HUB_BIN" pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
-  assert_output_contains "hub pull-request: -e opens gh's editor, which GH_PROMPT_DISABLED turns"
+  assert_output_contains '-e opens the editor, which is off while GH_PROMPT_DISABLED is set'
   unset GH_PROMPT_DISABLED
   run in_terminal bash -o pipefail -c '"$HUB_BIN" pull-request -p -e -m Fix | cat' </dev/null
   assert_status 1
@@ -565,13 +585,13 @@ stub_pulls() {
   feature_repo
   run hub pull-request -p </dev/null
   assert_status 1
-  local expected='hub pull-request: gh prompts for the title and body, which needs a terminal'
+  local expected='hub pull-request: the editor for the message needs a terminal'
   expected+=' (give the message with -m or -F)'
   assert_output_equals "$expected"
   # In a terminal the reason is the variable the tests set.
   run in_terminal "$HUB_BIN" pull-request -p </dev/null
   assert_status 1
-  assert_output_contains 'gh prompts for the title and body, which GH_PROMPT_DISABLED turns off'
+  assert_output_contains 'the editor for the message is off while GH_PROMPT_DISABLED is set'
   unset GH_PROMPT_DISABLED
   run hub pull-request -p </dev/null
   assert_status 1
@@ -586,7 +606,7 @@ stub_pulls() {
   assert_gh_not_called
 }
 
-@test "hub pull-request without a message in a terminal leaves the prompts to gh" {
+@test "hub pull-request without a message in a terminal opens the editor, as the original did" {
   feature_repo
   unset GH_PROMPT_DISABLED
   stub_create
@@ -594,8 +614,49 @@ stub_pulls() {
   run in_terminal "$HUB_BIN" pull-request -p </dev/null
   assert_success
   assert_equals "$(server_ref mislav/dotfiles refs/heads/feature)" "$(tip feature)"
-  assert_equals "$(gh_calls)" \
-    $'gh config get prompt\ngh pr create --repo github.com/mislav/dotfiles --head feature'
+  assert_equals "$(gh_calls)" $'gh config get prompt
+gh pr create --repo github.com/mislav/dotfiles --head feature --editor'
+}
+
+# editing_gh : the directory of a gh that, for --editor, runs GH_EDITOR on a file as gh does:
+# split into words, the file's name appended. It prints what the editor left in the file.
+editing_gh() {
+  local dir=$HUB_TEST_TMP/editing
+  mkdir -p "$dir" || return 1
+  cat >"$dir/gh" <<'SH'
+#!/usr/bin/env bash
+[[ " $* " == *' --editor '* ]] || exec "$HUB_TEST_REAL_GH" "$@"
+file=$HUB_TEST_TMP/PULLREQ
+printf 'Fix the bug\n' >"$file"
+eval "words=($GH_EDITOR)"
+"${words[@]}" "$file" || exit
+cat "$file"
+SH
+  chmod +x "$dir/gh" && printf '%s\n' "$dir"
+}
+
+@test "hub pull-request opens the editor git uses, run by a shell as git runs it" {
+  feature_repo
+  unset GH_PROMPT_DISABLED
+  stub_gh 'config get prompt' enabled
+  mkdir "$HUB_TEST_TMP/my editors"
+  printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$EDITED by core.editor" >>"$1"' \
+    >"$HUB_TEST_TMP/my editors/ed"
+  chmod +x "$HUB_TEST_TMP/my editors/ed"
+  # A value only a shell reads right: a variable, and quotes around a path with a space.
+  git config core.editor 'EDITED=edited "$HUB_TEST_TMP/my editors/ed"'
+  local bin
+  bin=$(editing_gh)
+  HUB_TEST_REAL_GH=$(command -v gh) PATH=$bin:$PATH GH_EDITOR=nano VISUAL='' EDITOR='' \
+    run in_terminal "$HUB_BIN" pull-request -f </dev/null
+  assert_success
+  assert_output_contains 'Fix the bug'
+  assert_output_contains 'edited by core.editor'
+  # GIT_EDITOR comes before core.editor, as in git.
+  HUB_TEST_REAL_GH=$(command -v gh) PATH=$bin:$PATH GIT_EDITOR=true \
+    run in_terminal "$HUB_BIN" pull-request -f </dev/null
+  assert_success
+  assert_output_lacks 'edited by core.editor'
 }
 
 @test "hub pull-request refuses before pushing when gh's configuration disables prompts" {
@@ -603,13 +664,13 @@ stub_pulls() {
   unset GH_PROMPT_DISABLED
   stub_gh 'config get prompt' disabled
   stub_create
-  local expected="hub pull-request: gh prompts for the title and body, which gh's prompt"
-  expected+=' setting turns off (give the message with -m or -F)'
+  local expected="hub pull-request: the editor for the message is off while gh's prompt"
+  expected+=' setting is disabled (give the message with -m or -F)'
   run in_terminal "$HUB_BIN" pull-request -p </dev/null
   assert_status 1
   assert_output_contains "$expected"
-  expected="hub pull-request: -e opens gh's editor, which gh's prompt setting turns off"
-  expected+=' (give the message with -m or -F)'
+  expected="hub pull-request: -e opens the editor, which is off while gh's prompt setting is"
+  expected+=' disabled (drop -e to send the message as it is)'
   run in_terminal "$HUB_BIN" pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
   assert_output_contains "$expected"

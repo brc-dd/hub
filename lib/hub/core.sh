@@ -4,7 +4,8 @@
 # Sourced by bin/hub with HUB_ROOT, HUB_LIB and HUB_COMMAND set. A helper prints its answer on
 # stdout and returns non-zero when it has none, unless its contract says it sets a HUB_* global.
 
-HUB_ARGS=() HUB_OPERANDS=() HUB_OPTIONS=() HUB_FLAGS='' HUB_REST='' HUB_FLAG='' HUB_GH_ENV=()
+HUB_ARGS=() HUB_OPERANDS=() HUB_OPTIONS=() HUB_FLAGS='' HUB_REST='' HUB_FLAG=''
+HUB_GH_ENV=() HUB_WHY=''
 declare -gA HUB_URL=()
 # gh reads GH_HOST; hub 2.x users have GITHUB_HOST.
 if [[ -z ${GH_HOST-} && -n ${GITHUB_HOST-} ]]; then export GH_HOST=$GITHUB_HOST; fi
@@ -741,6 +742,58 @@ hub::normalize_opts() {
       *) HUB_ARGS+=("$word") ;;
     esac
   done
+}
+
+# hub::split_message TEXT : the title on the first line, then the body: the first paragraph of
+# TEXT as one line, and the rest without the empty lines around it.
+hub::split_message() {
+  local line title='' in_title=1 first=-1 last=-1 i
+  local -a body=()
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=${line%$'\r'}
+    if ((in_title)); then
+      if [[ $line == *[![:space:]]* ]]; then
+        line=${line#"${line%%[![:space:]]*}"}
+        title+=${title:+ }${line%"${line##*[![:space:]]}"}
+      elif [[ -n $title ]]; then
+        in_title=0
+      fi
+      continue
+    fi
+    body+=("$line")
+    if [[ $line == *[![:space:]]* ]]; then
+      ((first >= 0)) || first=$((${#body[@]} - 1))
+      last=$((${#body[@]} - 1))
+    fi
+  done <<<"$1"
+  printf '%s\n' "$title"
+  ((first < 0)) || for ((i = first; i <= last; i++)); do printf '%s\n' "${body[i]}"; done
+}
+
+# hub::no_prompt : gh cannot prompt or open its editor here; sets HUB_WHY to the reason, in words
+# that go after the thing that needs it. Not for a command substitution: it looks at stdout.
+# shellcheck disable=SC2034  # the caller reads HUB_WHY
+hub::no_prompt() {
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    HUB_WHY='needs a terminal'
+  elif [[ -n ${GH_PROMPT_DISABLED+set} ]]; then
+    HUB_WHY='is off while GH_PROMPT_DISABLED is set'
+  elif [[ $(hub::gh_query config get prompt) == disabled ]]; then
+    HUB_WHY="is off while gh's prompt setting is disabled"
+  else
+    return 1
+  fi
+}
+
+# hub::use_git_editor : make gh open the editor git uses (git var GIT_EDITOR: GIT_EDITOR,
+# core.editor, VISUAL, EDITOR), through the shell as git runs it. gh splits GH_EDITOR into words
+# itself and expands nothing, so the command goes in a variable for a shell to read.
+hub::use_git_editor() {
+  local editor
+  editor=$(git var GIT_EDITOR 2>/dev/null) && [[ -n $editor ]] || return 0
+  export HUB_GIT_EDITOR=$editor
+  # shellcheck disable=SC2016  # the shell that gh starts expands it
+  export GH_EDITOR='sh -c '\''eval "$HUB_GIT_EDITOR \"\$1\""'\'' sh'
 }
 
 # hub::url_escape WORD : WORD percent-encoded, except A-Za-z0-9._~/:@-.

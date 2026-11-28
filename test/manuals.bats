@@ -216,7 +216,7 @@ feature() {
   feature mislav
   printf 'Fix the bug\n\nIt was a typo.\n' >message.md
   assert_example pull-request 'pull-request -b develop -F message.md -r bob'
-  assert_example pull-request "pull-request -b stable -h main -m 'Release 2.0'"
+  assert_example pull-request "pull-request -b stable -h rails:main -m 'Release 2.0'"
 }
 
 @test "create, delete and fork run the commands their manuals show" {

@@ -16,9 +16,9 @@
 #     current branch, in the repository it is pushed to. When that repository
 #     is a fork, hub writes the branch as `OWNER:BRANCH`.
 #
-#     The first paragraph of the message is the title, and the rest is the
-#     body. Without `-m`, `-F`, `-e` or `--no-edit`, gh asks for both in the
-#     terminal.
+#     The first paragraph of a message given with `-m` or `-F` is the title,
+#     and the rest is the body. Without a message your editor opens, as in the
+#     original hub, with a start that gh takes from the branch's commits.
 #
 # OPTIONS
 #     -m, --message MESSAGE
@@ -28,8 +28,7 @@
 #         Read the message from FILE. `-` is standard input.
 #
 #     -e, --edit
-#         Write the message in your editor, starting from `-m` or `-F`. Needs
-#         a terminal.
+#         Open the editor on the message from `-m` or `-F` before it is sent.
 #
 #     --no-edit
 #         Take the message from the branch's first commit.
@@ -41,10 +40,11 @@
 #         setting is missing.
 #
 #     -h, --head HEAD
-#         The branch with the changes, instead of the current branch: `BRANCH`
-#         for a branch of the project, or `OWNER:BRANCH` for one in OWNER's
-#         copy of it. hub does not check that it is pushed. Cannot be combined
-#         with `-p`.
+#         The branch with the changes, instead of the current branch. `BRANCH`
+#         is a branch in the repository that the current branch is pushed to:
+#         your fork, when you work from one. `OWNER:BRANCH` names the owner,
+#         and the project's own branches are `PROJECT-OWNER:BRANCH`. hub does
+#         not check that the branch is pushed. Cannot be combined with `-p`.
 #
 #     -p, --push
 #         Push the current branch first. The pushed branch becomes its
@@ -95,7 +95,7 @@
 #
 #     From one branch of the project into another, whatever is checked out:
 #
-#         $ hub pull-request -b stable -h main -m 'Release 2.0'
+#         $ hub pull-request -b stable -h rails:main -m 'Release 2.0'
 #         > gh pr create --repo github.com/rails/rails --base stable \
 #             --head main --title 'Release 2.0' --body ''
 #
@@ -103,17 +103,16 @@
 #     hub(1) lists how hub finds the remote that a branch is pushed to. When
 #     hub cannot tell, name the branch with `-h`.
 #
-#     gh can ask for the message, and `-e` can open your editor, only in a
-#     terminal with gh's prompts on. Otherwise hub stops and asks for `-m` or
-#     `-F`. The prompts are off when `GH_PROMPT_DISABLED` is set, or when gh's
-#     `prompt` setting is `disabled`.
+#     The editor is the one git uses: `GIT_EDITOR`, git's `core.editor`,
+#     `VISUAL`, then `EDITOR`. gh opens it, and only in a terminal with gh's
+#     prompts on. Otherwise hub stops and asks for `-m` or `-F`. The prompts
+#     are off when `GH_PROMPT_DISABLED` is set, or when gh's `prompt` setting
+#     is `disabled`.
 #
-#     The editor that `-e` opens is gh's: the one in `GH_EDITOR`, in gh's
-#     `editor` setting, in `GIT_EDITOR`, in `VISUAL` or in `EDITOR`. gh does
-#     not read git's `core.editor`. In the editor, the first line is the
-#     title and the rest is the body. gh's prompts offer the pull request
-#     templates that the project has on GitHub. `-e` opens the editor
-#     without one.
+#     In the editor, the first line is the title and the rest is the body.
+#     An empty title cancels. The project's pull request template is not
+#     filled in. For gh's own questions, which offer the templates, run `hub
+#     pr create`.
 #
 #     `-m` and `-F` cannot be combined. `--no-edit` cannot be combined with
 #     `-m`, `-F`, `-e` or `-h`. `-h` is `--head` here, so only `--help` prints
@@ -141,7 +140,7 @@ hub_cmd_pull_request() {
   local push=0 force=0 edit=0 no_edit=0 browse=0 copy=0 draft=0 no_maintainer=0 have_file=0
   local file='' base='' head=''
   local host owner repo project branch remote label text title body url milestone='' rc=0
-  local head_owner path why=''
+  local head_owner path
   local -a messages=() create=() reviewers=() assignees=() labels=() head_project
   hub::normalize_opts bhmFraMl \
     '--base --head --message --file --reviewer --assign --milestone --labels' "$@"
@@ -200,29 +199,24 @@ hub_cmd_pull_request() {
     text=$(printf '%s\n\n' "${messages[@]}")
   fi
   if ((have_file || ${#messages[@]})); then
-    text=$(_hub_pull_request_split "$text")
+    text=$(hub::split_message "$text")
     title=${text%%$'\n'*} body=''
     [[ $text != *$'\n'* ]] || body=${text#*$'\n'}
     [[ -n $title || $edit == 1 ]] || hub::die 'the title is empty (give it with -m or -F)'
     [[ -z $title ]] || create+=(--title "$title" --body "$body")
   fi
   hub::require_gh
-  # gh prompts, and opens its editor, only when it can prompt, as gh decides: a terminal, no
-  # GH_PROMPT_DISABLED and no prompt: disabled in its configuration. It refuses -e otherwise.
+  # Without a message the editor opens, as in the original hub. gh opens it only when it can
+  # prompt, as gh decides: a terminal, and its prompts not turned off.
   if ((edit || ! (have_file || ${#messages[@]} || no_edit))); then
-    if [[ ! -t 0 || ! -t 1 ]]; then
-      why='needs a terminal'
-    elif [[ -n ${GH_PROMPT_DISABLED+set} ]]; then
-      why='GH_PROMPT_DISABLED turns off'
-    elif [[ $(hub::gh_query config get prompt) == disabled ]]; then
-      why="gh's prompt setting turns off"
+    if hub::no_prompt; then
+      ((! edit)) \
+        || hub::die "-e opens the editor, which $HUB_WHY (drop -e to send the message as it is)"
+      hub::die "the editor for the message $HUB_WHY (give the message with -m or -F)"
     fi
-    if [[ -n $why ]]; then
-      ((! edit)) || hub::die "-e opens gh's editor, which $why (give the message with -m or -F)"
-      hub::die "gh prompts for the title and body, which $why (give the message with -m or -F)"
-    fi
+    hub::use_git_editor
+    create+=(--editor)
   fi
-  ((! edit)) || create+=(--editor)
   ((! no_edit)) || create+=(--fill-first)
   ((! draft)) || create+=(--draft)
   create+=("${reviewers[@]}" "${assignees[@]}" ${milestone:+--milestone "$milestone"})
@@ -243,6 +237,18 @@ hub_cmd_pull_request() {
 
   if [[ -n $head ]]; then
     label=$head
+    # A branch without an owner is one in the repository the current branch is pushed to, as in
+    # the original hub: your fork, when you work from one. Else it is the project's.
+    if [[ $head != *:* ]] && branch=$(hub::current_branch 2>/dev/null) \
+      && remote=$(hub::push_remote "$branch" 2>/dev/null) \
+      && read -r -a head_project < <(hub::remote_project "$remote" push) \
+      && [[ ${head_project[0]} == "$host" ]] \
+      && [[ "${head_project[1],,}/${head_project[2],,}" != "${owner,,}/${repo,,}" ]]; then
+      label=${head_project[1]}:$head
+    elif [[ ${head,,} == "${owner,,}":?* ]]; then
+      # The project's own branch needs no owner, and gh takes none that is an organization.
+      label=${head#*:}
+    fi
   else
     branch=$(hub::current_branch) \
       || hub::die 'not on a branch (name the head with -h [OWNER:]BRANCH)'
@@ -285,31 +291,6 @@ hub_cmd_pull_request() {
   if ((copy)); then (hub::copy "$url") || rc=$?; fi
   if ((browse)); then (hub::open_url "$url") || rc=$?; fi
   return "$rc"
-}
-
-# _hub_pull_request_split TEXT : the title on the first line, then the body.
-_hub_pull_request_split() {
-  local line title='' in_title=1 first=-1 last=-1 i
-  local -a body=()
-  while IFS= read -r line || [[ -n $line ]]; do
-    line=${line%$'\r'}
-    if ((in_title)); then
-      if [[ $line == *[![:space:]]* ]]; then
-        line=${line#"${line%%[![:space:]]*}"}
-        title+=${title:+ }${line%"${line##*[![:space:]]}"}
-      elif [[ -n $title ]]; then
-        in_title=0
-      fi
-      continue
-    fi
-    body+=("$line")
-    if [[ $line == *[![:space:]]* ]]; then
-      ((first >= 0)) || first=$((${#body[@]} - 1))
-      last=$((${#body[@]} - 1))
-    fi
-  done <<<"$1"
-  printf '%s\n' "$title"
-  ((first < 0)) || for ((i = first; i <= last; i++)); do printf '%s\n' "${body[i]}"; done
 }
 
 # _hub_pull_request_check_pushed BRANCH REMOTE : die unless BRANCH is pushed to REMOTE.
