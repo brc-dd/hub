@@ -63,10 +63,11 @@ None of the repository's remotes points to a host gh is logged in to. Check
 
 ### `please run gh repo set-default`
 
-This message is gh's, and you see it when you run `gh` yourself in a clone
-that has a fork and its parent among the remotes. gh wants to know which of
-the two to work on. Through hub you do not need it: `git pr`, `git issue`
-and `git release` work on [the project](./repositories#the-project).
+This message is gh's. You see it when you run `gh` yourself in a terminal,
+in a clone of a fork or in a clone that has a fork among its remotes. gh
+wants to know whether to work on the fork or on its parent. Through hub you
+do not need it: `git pr`, `git issue` and `git release` work on
+[the project](./repositories#the-project).
 
 ### `GH_REPO must be OWNER/REPO, HOST/OWNER/REPO or a repository URL`
 
@@ -106,13 +107,13 @@ rules.
 
 ### `the editor for the message needs a terminal`
 
-You ran `pull-request` without a message somewhere no editor can open, such
-as a script. Give the message with `-m` or `-F`, or use `--no-edit` to take
-it from the first commit.
+You ran `pull-request` or `issue create` without a message somewhere no
+editor can open, such as a script. Give the message with `-m` or `-F`. For
+`pull-request`, `--no-edit` takes it from the first commit instead.
 
-When the message says that the editor is off, gh's prompts are turned off,
-and gh opens the editor only with them on. Unset `GH_PROMPT_DISABLED`, or
-run `gh config set prompt enabled`.
+When the message says that the editor is off, gh's prompts are disabled, and
+gh needs them to open the editor. Unset `GH_PROMPT_DISABLED`, or run
+`gh config set prompt enabled`.
 
 ### `a pull request for branch ... already exists`
 

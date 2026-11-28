@@ -386,10 +386,10 @@ GH_REPO=cli/cli gh release view v2.0.0'
   assert_status 1
   assert_line_equals 0 'hub release: the tag is missing'
   assert_line_equals 1 "$USAGE"
-  assert_line_equals 2 '       hub release create [-dpoc] [-a FILE]... [(-m MESSAGE)... | -F FILE]'
-  assert_line_equals 3 '                          [-t TARGET] TAG [GH-OPTIONS...]'
-  assert_line_equals 4 '       hub release edit [-dp] [-a FILE]... [(-m MESSAGE)... | -F FILE]'
-  assert_line_equals 5 '                        [-t TARGET] TAG [GH-OPTIONS...]'
+  assert_line_equals 2 '       hub release [-R [HOST/]OWNER/REPO] create [-dpoc] [-a FILE]...'
+  assert_line_equals 3 '                   [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]'
+  assert_line_equals 4 '       hub release [-R [HOST/]OWNER/REPO] edit [-dp] [-a FILE]...'
+  assert_line_equals 5 '                   [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]'
   assert_equals "${#lines[@]}" 6
   run hub release edit --draft=false
   assert_status 1

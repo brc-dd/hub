@@ -66,8 +66,7 @@
 #
 #     hub leaves these alone:
 #
-# #         a branch without an upstream branch and without a branch of its
-#         name on REMOTE, unless it is the default branch
+#         a branch with no upstream branch and no branch of its name on REMOTE
 #         a symbolic ref
 #         a branch checked out in another work tree (with a message)
 #

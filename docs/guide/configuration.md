@@ -5,7 +5,7 @@ description: "Everything hub reads: gh's login and settings, a few environment v
 
 # Configuration
 
-hub has no configuration file and no token. It reads gh's login and three of
+hub has no configuration file and no token. It reads gh's login and a few of
 gh's settings, a handful of environment variables, and git's configuration.
 This page lists what you are likely to set.
 
@@ -86,10 +86,12 @@ machine with neither a browser nor a clipboard tool, `-u` prints the URL.
 | `GH_REPO` | [The project](./repositories#the-project), as `[HOST/]OWNER/REPO` or a URL, instead of the one the remotes point to. gh reads it too: hub sets it for `pr`, `issue`, `release` and `api` when you have not. |
 | `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN` | gh's [token variables](#tokens). |
 | `GH_BROWSER`, `BROWSER` | [The browser](#browser-and-clipboard). |
-| `GH_PROMPT_DISABLED` | With it set, gh asks no questions and opens no editor, so `pull-request` needs its message from `-m`, `-F` or `--no-edit`. |
+| `GH_PROMPT_DISABLED` | With it set, gh asks no questions and opens no editor, so `pull-request`, `issue create` and `release create` need their message from `-m` or `-F`. `pull-request` also takes `--no-edit`. |
 
 Everything else that gh reads from the environment applies to the commands
-hub passes to it.
+hub passes to it. `GH_EDITOR` is the exception for `pull-request` and
+`issue create`: they open the editor git uses, and do not read gh's `editor`
+setting either.
 
 ## gh settings
 

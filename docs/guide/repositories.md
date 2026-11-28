@@ -32,7 +32,7 @@ points to a repository of yours. Pull requests go to the project:
 ```sh
 git pull-request -p
 # git push --set-upstream -- LOGIN HEAD:refs/heads/fix-typo
-# gh pr create --repo github.com/rails/rails --head LOGIN:fix-typo
+# gh pr create --repo github.com/rails/rails --head LOGIN:fix-typo --editor
 ```
 
 ### origin and upstream

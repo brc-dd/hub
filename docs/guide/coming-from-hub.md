@@ -92,9 +92,9 @@ ssh URL for that one command. In hub 2.14 it had no effect when
 ### `pr`, `issue`, `release`, `gist` and `api` are gh's
 
 `git pr`, `git issue`, `git release`, `git gist` and `git api` run the gh
-command of the same name. hub adds two things. `show` still works, as gh's
-`view`. And a command without a subcommand lists, as `git issue` and
-`git release` always did.
+command of the same name. For all but `api`, hub adds two things. `show`
+still works, as gh's `view`. And a command without a subcommand lists, as
+`git issue` and `git release` always did.
 
 ```sh
 git issue                    # gh issue list
@@ -111,6 +111,12 @@ git issue update 42 -s closed
 git release create -d -m 'Version 2.0' -a app.tgz v2.0
 git release edit --draft=false v2.0
 ```
+
+The editor is the exception. `issue create` without `-m` or `-F` opens it,
+by gh's rules: the first line is the title, and the issue template is not
+filled in. `release create` asks gh's questions in the terminal instead, and
+`release edit` needs `-m` or `-F`. Of the four, only `issue create` takes
+`-e`.
 
 They work on the project, as before: `upstream`, then `github`, then
 `origin`. hub names it to gh, so gh's own choice of a repository, the one
@@ -175,8 +181,8 @@ somewhere else, hub stops before it creates anything, and you pass
 a warning.
 
 When the repository exists on GitHub already, hub adds the remote for it, as
-the original did. A `--private` or `--public` on the line has to agree with
-what the repository is.
+the original did, but does not fetch from it. A `--private` or `--public` on
+the command line has to agree with what the repository is.
 
 Without NAME, the repository is named after the project when a remote
 points to GitHub, and after the directory otherwise. The original always took
@@ -214,7 +220,9 @@ difference shows in two cases:
 - You pushed a branch to `origin` without `-u`, in a repository that also
   has a remote for your fork. `pull-request` and `compare` say that the
   branch is not pushed to the fork, and `browse` opens the project's front
-  page. Push with `git push -u` once, or name the branch with `-h`.
+  page. Push with `git push -u origin BRANCH` once, or name the branch with
+  its owner: `git pull-request -h OWNER:BRANCH`. `-h BRANCH` alone is a
+  branch of the fork here.
 - The branch tracks a branch of another name, as `push.default = upstream`
   allows. hub looks for a branch under its own name, so this one does not
   count as pushed. Name the branch yourself:
@@ -257,7 +265,8 @@ because few people used it.
 | Original hub | Instead |
 |---|---|
 | `pull-request -i ISSUE`, `pull-request ISSUE-URL` | Mention the issue in the message: "Closes #123". |
-| Milestones by number in `pull-request -M` | Use the milestone's name. |
+| Milestones by number in `pull-request -M` and `issue create -M` | Use the milestone's name. `issue update -M` takes both. |
+| `-e` on `issue update`, `release create` and `release edit`, and their editor when no message is given | Give the message with `-m` or `-F`. `release create` without one asks gh's questions in a terminal. |
 | `pull-request` from a fork that an organization owns | gh cannot name that branch. Open the pull request in the browser, for example from `git compare`. |
 | `--format` and its `%` placeholders | gh's `--json FIELDS` with `--jq` or `--template`. |
 | `--color` on `pr`, `issue` and `release` | gh colors its output on a terminal. `GH_FORCE_TTY=100%` keeps that output, with its colors, in a pipe. |

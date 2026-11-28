@@ -151,8 +151,8 @@ Homebrew's git provide. In zsh, link `completions/hub.zsh` as `_hub` into a
 directory on your `fpath`, before `compinit` runs.
 
 For `pr`, `issue`, `release`, `gist` and `api`, hub completes only the
-command's name. Their options are gh's. To complete them, type the command
-as `gh pr <Tab>`.
+command's name. Most of their options are gh's. To complete those, type the
+command as `gh pr <Tab>`.
 
 ## Upgrade and uninstall
 

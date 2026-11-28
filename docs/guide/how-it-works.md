@@ -42,8 +42,9 @@ and `git version` adds the versions of hub and gh.
 **gh's commands**: `pr`, `issue`, `release`, `gist` and `api`. hub passes them
 to gh, so their options and output are gh's. `git pr list` is `gh pr list`
 for [the project](./repositories#the-project). Four subcommands that create
-or change something take the original hub's options instead: `issue create`,
-`issue update`, `release create` and `release edit`.
+or change something also take the original hub's options: `issue create`,
+`issue update`, `release create` and `release edit`. Where gh uses a letter
+for something else, as it does with `-m`, the original's meaning wins.
 
 [hub's manual](/reference/hub) lists every command by kind.
 
@@ -126,7 +127,10 @@ A few commands give their status a meaning of their own, such as
 
 For a git command that hub does not extend, such as `status` or `commit`,
 the alias costs one start of bash before git takes over. That is about 20
-milliseconds, and it works with any bash, even the old one on macOS.
+milliseconds, and it works with any bash, even the old one on macOS. A word
+that is neither git's nor hub's, such as an alias of your own, costs one
+`git config` lookup more: hub asks git whether the alias names one of hub's
+commands.
 
 hub's own commands and the git commands that hub extends, such as `checkout`,
 `fetch` and `push`, need bash 5. hub reads their command line before git gets

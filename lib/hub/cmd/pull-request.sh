@@ -18,7 +18,7 @@
 #
 #     The first paragraph of a message given with `-m` or `-F` is the title,
 #     and the rest is the body. Without a message your editor opens, as in the
-#     original hub, with a start that gh takes from the branch's commits.
+#     original hub. gh fills in the text from the branch's commits.
 #
 # OPTIONS
 #     -m, --message MESSAGE
@@ -42,9 +42,11 @@
 #     -h, --head HEAD
 #         The branch with the changes, instead of the current branch. `BRANCH`
 #         is a branch in the repository that the current branch is pushed to:
-#         your fork, when you work from one. `OWNER:BRANCH` names the owner,
-#         and the project's own branches are `PROJECT-OWNER:BRANCH`. hub does
-#         not check that the branch is pushed. Cannot be combined with `-p`.
+#         your fork, when you work from one. When hub cannot tell where the
+#         current branch is pushed, `BRANCH` is a branch of the project.
+#         `OWNER:BRANCH` names the owner, and the project's own branches are
+#         `PROJECT-OWNER:BRANCH`. hub does not check that the branch is
+#         pushed. Cannot be combined with `-p`.
 #
 #     -p, --push
 #         Push the current branch first. The pushed branch becomes its
@@ -101,13 +103,14 @@
 #
 # NOTES
 #     hub(1) lists how hub finds the remote that a branch is pushed to. When
-#     hub cannot tell, name the branch with `-h`.
+#     hub cannot tell, name the branch with `-h OWNER:BRANCH`.
 #
 #     The editor is the one git uses: `GIT_EDITOR`, git's `core.editor`,
-#     `VISUAL`, then `EDITOR`. gh opens it, and only in a terminal with gh's
-#     prompts on. Otherwise hub stops and asks for `-m` or `-F`. The prompts
-#     are off when `GH_PROMPT_DISABLED` is set, or when gh's `prompt` setting
-#     is `disabled`.
+#     `VISUAL`, then `EDITOR`. gh's own `GH_EDITOR` and `editor` setting are
+#     not used. gh opens the editor, and only in a terminal with gh's prompts
+#     on. Otherwise hub stops and asks for `-m` or `-F`. The prompts are off
+#     when `GH_PROMPT_DISABLED` is set, or when gh's `prompt` setting is
+#     `disabled`.
 #
 #     In the editor, the first line is the title and the rest is the body.
 #     An empty title cancels. The project's pull request template is not

@@ -44,7 +44,7 @@
 #     What differs from the original hub:
 #
 #         pr                         printed the usage; hub now runs list
-#         pr list                    listed every pull request as "#N
+#         pr list                    listed every open pull request as "#N
 #                                    TITLE"; gh stops at 30 (-L N for more)
 #                                    and prints a table, or NUMBER, TITLE,
 #                                    BRANCH, STATE and DATE between tabs in

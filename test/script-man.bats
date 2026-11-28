@@ -306,6 +306,11 @@ am, apply'
         echo "$name: a tab in: $line"
         return 1
       }
+      # A comment sign left behind in the header turns a literal block into a paragraph.
+      [[ $line != '#'* ]] || {
+        echo "$name: starts with a comment sign: $line"
+        return 1
+      }
     done
     # Every hub page a manual points to exists.
     while read -r line; do
@@ -317,12 +322,15 @@ am, apply'
   done
 }
 
-@test "the pages pass mandoc's lint, when mandoc is installed" {
+@test "the pages pass mandoc's lint and fit in 80 columns, when mandoc is installed" {
   command -v mandoc >/dev/null || skip 'mandoc is not installed'
   local page
   man_pages out
   for page in out/*.1; do
     run mandoc -T lint -W warning "$page"
+    assert_output_equals ''
+    # man indents more than the manual does, so a line that fits there may not fit here.
+    run bash -c 'mandoc -T ascii -O width=80 "$1" | col -b | awk "length > 80"' bash "$page"
     assert_output_equals ''
   done
 }

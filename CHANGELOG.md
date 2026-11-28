@@ -20,7 +20,7 @@ All notable changes to hub are documented here. The format follows
   repository named after the directory.
 - `submodule add [-p] [OWNER/]REPO [PATH]`: the repository may be a GitHub
   shorthand.
-- `remote add USER/REPO`, hub 2.x's one-operand form: the remote is named
+- `remote add USER/REPO`, hub 2.x's one-argument form: the remote is named
   after USER.
 - `fetch --multiple USER...` adds the missing users' remotes, as a
   comma-separated list does.
@@ -54,10 +54,16 @@ All notable changes to hub are documented here. The format follows
   points anywhere else is refused, as before.
 - `pull-request` without `-m` or `-F` opens your editor again, as in hub
   2.x, instead of gh's questions. It is the editor git uses, `core.editor`
-  included. gh's questions are `hub pr create`.
+  included. For gh's questions, run `hub pr create`.
 - `pull-request -h BRANCH` without an owner is a branch in the repository
   that the current branch is pushed to, as in hub 2.x: your fork, when you
   work from one. Before, it was a branch of the project.
+- `issue create` without `-m` or `-F` opens your editor, as in hub 2.x,
+  instead of gh's questions. A command line with one of gh's own options,
+  such as `-t TITLE`, still leaves the questions to gh.
+- `release create` without `-m`, `-F` or one of gh's options for the notes
+  stops where gh cannot ask, as in a script. Before, gh published a release
+  with no title and no notes there.
 - `create` adds the remote for a repository that exists on GitHub already,
   as hub 2.x did, instead of ending with gh's error.
 - `sync` fast-forwards a branch without an upstream branch from the remote's

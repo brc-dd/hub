@@ -1019,7 +1019,7 @@ gh $PATCH/1337 --silent -F milestone=42"
   assert_status 1
   assert_line_equals 0 'hub issue: the issue number is missing'
   assert_line_equals 1 "$USAGE"
-  assert_equals "${#lines[@]}" 7
+  assert_equals "${#lines[@]}" 8
   run hub issue update -s closed
   assert_status 1
   assert_line_equals 0 'hub issue: the issue number is missing'

@@ -7,8 +7,9 @@
 #     hub issue [-R [HOST/]OWNER/REPO] create [-oc] [(-m MESSAGE)... | -F FILE]
 #               [-e] [-a USERS] [-M MILESTONE] [-l LABELS]
 #               [GH-CREATE-OPTIONS...]
-#     hub issue [-R [HOST/]OWNER/REPO] update NUMBER [(-m MESSAGE)... | -F FILE]
-#               [-a USERS] [-M MILESTONE] [-l LABELS] [-s STATE]
+#     hub issue [-R [HOST/]OWNER/REPO] update NUMBER
+#               [(-m MESSAGE)... | -F FILE] [-a USERS] [-M MILESTONE]
+#               [-l LABELS] [-s STATE]
 #
 # DESCRIPTION
 #     `create` and `update` take the options of the original hub. The other
@@ -22,8 +23,9 @@
 #     the message is the title, and the rest is the body. Without `-m` or
 #     `-F`, you write the message in your editor.
 #
-#     `update` changes the issue NUMBER with one request to GitHub, through
-#     `gh api`. It changes only what its options name, and prints nothing.
+#     `update` changes the issue NUMBER with one PATCH request to GitHub,
+#     through `gh api`. It changes only what its options name, and prints
+#     nothing.
 #
 #     For another repository, name it with `-R`, or set `GH_REPO` yourself.
 #     Outside a project hub adds nothing, and gh decides. `update` needs a
@@ -31,7 +33,7 @@
 #     its own.
 #
 # OPTIONS
-#     `create` takes these options. It passes any other word to `gh issue
+#     `create` takes these options. It passes anything else to `gh issue
 #     create`, so gh's own options work too:
 #
 #     -m, --message MESSAGE
@@ -41,8 +43,7 @@
 #         Read the message from FILE. `-` is standard input.
 #
 #     -e, --edit
-#         Write the message in your editor, starting from `-m` or `-F`. Needs
-#         a terminal.
+#         Open the editor on the message from `-m` or `-F` before it is sent.
 #
 #     -a, --assign USERS
 #         Assign these users, separated by commas.
@@ -130,20 +131,23 @@
 #     Then gh decides, and asks for a missing title or body in the terminal.
 #     Add `-e` for the editor.
 #
-#     The editor is the one git opens for a commit message. In it, the first
-#     line is the title and the rest is the body. gh can open it only in a
-#     terminal with gh's prompts on. Otherwise hub stops and asks for `-m` or
-#     `-F`. The prompts are off when `GH_PROMPT_DISABLED` is set, or when
-#     gh's `prompt` setting is `disabled`.
+#     The editor is the one git opens for a commit message, not the one in
+#     `GH_EDITOR` or in gh's `editor` setting. In it, the first line is the
+#     title and the rest is the body. gh can open it only in a terminal with
+#     gh's prompts on. Otherwise hub stops and asks for `-m` or `-F`. The
+#     prompts are off when `GH_PROMPT_DISABLED` is set, or when gh's `prompt`
+#     setting is `disabled`.
 #
 #     In `create`, `-m` and `-F` are hub's. Write gh's `-m MILESTONE` as `-M
-#     MILESTONE`, and gh's `-F FILE` as `--body-file FILE`.
+#     MILESTONE`, and gh's `-F FILE` as `--body-file FILE`. `hub issue new`,
+#     gh's other name for `create`, takes gh's options only.
 #
-#     With `-o` or `-c`, hub takes the new issue's URL from what gh prints,
+#     With `-o` or `-c`, hub reads the new issue's URL from what gh prints,
 #     and prints it only when the browser or the clipboard tool fails. gh
-#     then has no terminal to ask questions in. When the editor opens, gh
-#     keeps the terminal and prints the URL itself. hub then asks gh for your
-#     newest issue in that repository, and opens or copies its URL.
+#     cannot ask questions then, so give the title and the body on the
+#     command line. The editor is the exception: gh keeps the terminal for it
+#     and prints the URL itself. hub then opens or copies the URL of your
+#     newest issue in that repository.
 #
 #     `update` replaces what it is given as a whole: the labels, the assigned
 #     users, and with `-m` or `-F` both the title and the body. gh's `edit`
@@ -177,9 +181,9 @@
 #         issue show N               gh issue view N; add -c for the comments
 #         issue create               the editor started from the project's
 #                                    issue template, and a blank line ended
-#                                    the title; gh's editor starts empty, and
-#                                    its first line is the title (-e -T NAME
-#                                    starts from a template)
+#                                    the title; gh's editor has no template,
+#                                    and its first line is the title (-e -T
+#                                    NAME starts from a template)
 #         issue create -M NUMBER     not supported; gh takes the milestone's
 #                                    name
 #         issue create -o, -c        the URL was not printed; after the

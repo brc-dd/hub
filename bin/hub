@@ -50,7 +50,7 @@
 #     Of these, `issue create`, `issue update`, `release create` and `release
 #     edit` take the options of the original hub.
 #
-#     Each has a manual: `hub help hub-COMMAND`, or `man hub-COMMAND`.
+#     Each command has a manual: `hub help hub-COMMAND`, or `man hub-COMMAND`.
 #
 # OPTIONS
 #     --noop
@@ -97,8 +97,8 @@
 #         github.com
 #
 #     The project is the repository on GitHub that pull requests go to, and
-#     that gh's commands work on. It is the repository of the first of these
-#     remotes that is on GitHub:
+#     that `pr`, `issue`, `release` and `api` work on. It is the repository
+#     of the first of these remotes that is on GitHub:
 #
 #         upstream
 #         github
@@ -149,8 +149,14 @@
 #         `xdg-open`.
 #
 #     GH_PROMPT_DISABLED
-#         Keeps gh from asking questions, as gh's `prompt` setting does. Then
-#         `pull-request` needs its message from an option.
+#         Keeps gh from asking questions and from opening an editor, as gh's
+#         `prompt` setting does. Then `pull-request`, `issue create` and
+#         `release create` need their message from an option.
+#
+#     GIT_EDITOR, VISUAL, EDITOR
+#         The editor for the message of `pull-request` and `issue create`, by
+#         git's rules: `GIT_EDITOR`, git's `core.editor`, `VISUAL`, then
+#         `EDITOR`.
 #
 # SETTINGS OF GH
 #     git_protocol
@@ -161,8 +167,9 @@
 #         The browser, after `GH_BROWSER`.
 #
 #     prompt
-#         `disabled` keeps gh from asking questions, so `pull-request` needs
-#         its message from an option.
+#         `disabled` keeps gh from asking questions and from opening an
+#         editor, so `pull-request`, `issue create` and `release create` need
+#         their message from an option.
 #
 # EXIT STATUS
 #     The status of the last git or gh command that hub ran. 1 when hub stops

@@ -4,10 +4,10 @@
 #
 # SYNOPSIS
 #     hub release [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-RELEASE-ARGS...]
-#     hub release create [-dpoc] [-a FILE]... [(-m MESSAGE)... | -F FILE]
-#                        [-t TARGET] TAG [GH-OPTIONS...]
-#     hub release edit [-dp] [-a FILE]... [(-m MESSAGE)... | -F FILE]
-#                      [-t TARGET] TAG [GH-OPTIONS...]
+#     hub release [-R [HOST/]OWNER/REPO] create [-dpoc] [-a FILE]...
+#                 [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]
+#     hub release [-R [HOST/]OWNER/REPO] edit [-dp] [-a FILE]...
+#                 [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]
 #
 # DESCRIPTION
 #     Runs `gh release` with your arguments. hub changes three things. `show`
@@ -127,8 +127,9 @@
 #     other name for `create`, takes gh's options only.
 #
 #     hub checks that it can read every `-a` FILE before gh creates or
-#     changes anything. A FILE with `*`, `?`, `[` or `\` in its name goes to
-#     gh as `FILE#`, with an empty label: newer gh would read it as a pattern.
+#     changes anything. A FILE with `*`, `?`, `[` or `\` in its name is
+#     attached as that file. hub gives it to gh as `FILE#`, with an empty
+#     label, because newer gh would read the name as a pattern.
 #
 #     What differs from the original hub:
 #
@@ -156,7 +157,8 @@
 #         release create UNPUSHED-TAG   GitHub made a tag of its own; gh
 #                                       stops: push the tag first, or give -t
 #         release create -e             opened the editor on the message;
-#                                       not supported with -m or -F
+#                                       refused with -m or -F, and without
+#                                       them gh asks its questions
 #         release create -a FILE        attached the files after publishing;
 #                                       gh attaches them before it publishes
 #         release edit TAG              opened the editor without -m or -F;
@@ -175,8 +177,8 @@
 #     clipboard tool.
 #
 # SEE ALSO
-#     hub-pull-request(1), hub(1), gh-release(1), gh-release-create(1),
-#     gh-release-edit(1), gh-release-upload(1)
+#     hub-pr(1), hub-pull-request(1), hub(1), gh-release(1),
+#     gh-release-create(1), gh-release-edit(1), gh-release-upload(1)
 
 hub_cmd_release() {
   local i=0
