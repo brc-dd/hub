@@ -41,9 +41,10 @@
 #         setting is missing.
 #
 #     -h, --head HEAD
-#         The branch with the changes, `BRANCH` or `OWNER:BRANCH`, instead of
-#         the current branch. hub does not check that it is pushed. Cannot be
-#         combined with `-p`.
+#         The branch with the changes, instead of the current branch: `BRANCH`
+#         for a branch of the project, or `OWNER:BRANCH` for one in OWNER's
+#         copy of it. hub does not check that it is pushed. Cannot be combined
+#         with `-p`.
 #
 #     -p, --push
 #         Push the current branch first. The pushed branch becomes its
@@ -66,7 +67,8 @@
 #         Add the pull request to this milestone, by name.
 #
 #     -l, --labels LABELS
-#         Add these labels, separated by commas.
+#         Add these labels, separated by commas. gh takes only labels that
+#         exist. Create a new one first with `gh label create NAME`.
 #
 #     --no-maintainer-edits
 #         Do not let the project's maintainers push to the head branch.
@@ -105,6 +107,13 @@
 #     terminal with gh's prompts on. Otherwise hub stops and asks for `-m` or
 #     `-F`. The prompts are off when `GH_PROMPT_DISABLED` is set, or when gh's
 #     `prompt` setting is `disabled`.
+#
+#     The editor that `-e` opens is gh's: the one in `GH_EDITOR`, in gh's
+#     `editor` setting, in `GIT_EDITOR`, in `VISUAL` or in `EDITOR`. gh does
+#     not read git's `core.editor`. In the editor, the first line is the
+#     title and the rest is the body. gh's prompts offer the pull request
+#     templates that the project has on GitHub. `-e` opens the editor
+#     without one.
 #
 #     `-m` and `-F` cannot be combined. `--no-edit` cannot be combined with
 #     `-m`, `-F`, `-e` or `-h`. `-h` is `--head` here, so only `--help` prints

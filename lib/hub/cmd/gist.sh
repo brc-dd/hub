@@ -41,7 +41,9 @@
 #         gist                  printed the usage; hub now runs list
 #         gist create -o        gh gist create -w
 #         gist create -c        not supported; gh prints the URL
-#         gist show ID          gh gist view ID --raw
+#         gist show ID          gh gist view ID --raw; gh prints the gist's
+#                               description first, and every file where the
+#                               original wanted a FILE
 #         gist show ID FILE     gh gist view ID --raw -f FILE
 #
 # EXIT STATUS
