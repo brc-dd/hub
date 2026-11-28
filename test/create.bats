@@ -426,7 +426,7 @@ gh repo create github.com/mislav/work --private"
   git init -q --bare "$(server_dir mislav/dotfiles)"
   make_repo dotfiles
   stub_view mislav/dotfiles 'mislav/dotfiles PUBLIC'
-  run hub create --push
+  run hub create --public --push
   assert_success
   assert_line_equals 0 'existing repository: mislav/dotfiles'
   assert_equals "$(git remote get-url origin)" https://github.com/mislav/dotfiles.git
@@ -436,23 +436,51 @@ gh repo create github.com/mislav/work --private"
   git remote remove origin
   # GitHub ignores case, and answers with the repository's own spelling.
   stub_view Mislav/DotFiles 'mislav/dotfiles PUBLIC'
-  run hub --noop create Mislav/DotFiles -d 'My dotfiles'
+  run hub --noop create --public Mislav/DotFiles -d 'My dotfiles'
   assert_success
   assert_output_equals 'existing repository: mislav/dotfiles
-git remote add -- origin https://github.com/Mislav/DotFiles.git'
+git remote add -f -- origin https://github.com/Mislav/DotFiles.git'
+}
+
+@test "hub create fetches the branches of a repository that exists already" {
+  serve_github mislav/notes
+  git -C "$(server_dir mislav/notes)" branch -q stable main
+  make_repo notes
+  stub_view mislav/notes 'mislav/notes PRIVATE'
+  run hub create
+  assert_success
+  assert_line_equals 0 'existing repository: mislav/notes'
+  assert_equals "$(git rev-parse refs/remotes/origin/stable)" "$(server_ref mislav/notes stable)"
+  # A remote that is there already is kept as it is: nothing is added, and nothing fetched.
+  git update-ref -d refs/remotes/origin/stable
+  run hub create
+  assert_success
+  assert_output_equals 'existing repository: mislav/notes'
+  run git rev-parse --verify --quiet refs/remotes/origin/stable
+  assert_failure
+  # A new repository has nothing to fetch.
+  cd "$HUB_TEST_TMP"
+  make_repo fresh
+  run hub --noop create
+  assert_success
+  assert_output_equals 'gh repo create github.com/mislav/fresh --private
+git remote add -- origin https://github.com/mislav/fresh.git'
 }
 
 @test "hub create refuses a visibility that the existing repository does not have" {
   make_repo dotfiles
   stub_view mislav/dotfiles 'mislav/dotfiles PUBLIC'
-  run hub create --private
-  assert_status 1
-  assert_output_equals \
-    'hub create: mislav/dotfiles exists already and is public (leave out --private)'
-  run hub create -p
-  assert_status 1
-  assert_output_equals 'hub create: mislav/dotfiles exists already and is public (leave out -p)'
+  local refusal='hub create: mislav/dotfiles exists already and is public'
+  refusal+=' (use --public to add its remote)'
+  local opt
+  # Without an option the repository would have been private, as with -p.
+  for opt in --private -p --internal ''; do
+    run hub create --push ${opt:+"$opt"}
+    assert_status 1
+    assert_output_equals "$refusal"
+  done
   assert_equals "$(git remote)" ''
+  git init -q --bare "$(server_dir mislav/dotfiles)"
   run hub create --public
   assert_success
   assert_equals "$(git remote)" origin

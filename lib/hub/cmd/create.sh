@@ -73,10 +73,11 @@
 #     pushes anywhere else is an error. Name another one with
 #     `--remote-name`.
 #
-#     When the repository exists on GitHub already, hub creates nothing,
-#     prints `existing repository: OWNER/NAME` and adds the remote for it, as
-#     the original hub did. `--private`, `--public` or `--internal` must then
-#     agree with what the repository is.
+#     When the repository exists on GitHub already, hub creates nothing. It
+#     prints `existing repository: OWNER/NAME`, adds the remote for it and
+#     fetches it, as the original hub did. The repository must be what hub
+#     would have created: private, unless `--public` or `--internal` says
+#     otherwise. Its description and homepage stay as they are.
 #
 #     The repository is created on the default host, unless NAME has a host
 #     or is a URL. The URL of a new remote follows gh's `git_protocol`.
@@ -96,14 +97,14 @@
 hub_cmd_create() {
   local visibility=--private description='' homepage='' remote=origin push=0 browse=0 copy=0
   local host owner='' repo url branch rc=0 found there who what pushes have_remote=0
-  local chosen='' exists=0
+  local exists=''
   local -a operands=() cmd
   hub::normalize_opts dh '--description --homepage --remote-name' "$@"
   set -- "${HUB_ARGS[@]}"
   while (($#)); do
     case $1 in
-      -p | --private) visibility=--private chosen=$1 ;;
-      --public | --internal) visibility=$1 chosen=$1 ;;
+      -p | --private) visibility=--private ;;
+      --public | --internal) visibility=$1 ;;
       -d | --description | -h | --homepage | --remote-name)
         (($# >= 2)) || hub::usage_error "$1 needs a value"
         case $1 in
@@ -174,13 +175,19 @@ hub_cmd_create() {
     --jq '.nameWithOwner + " " + .visibility') \
     && [[ ${found,,} == "${owner,,}/${repo,,} "* ]]; then
     what=${found##* }
-    [[ -z $chosen || ${what,,} == "${visibility#--}" ]] \
-      || hub::die "$owner/$repo exists already and is ${what,,} (leave out $chosen)"
+    # Without an option the repository would have been private: one that is not is no stand-in
+    # for it, and --push would publish the branch there.
+    [[ ${what,,} == "${visibility#--}" ]] \
+      || hub::die "$owner/$repo exists already and is ${what,,}" \
+        "(use --${what,,} to add its remote)"
     exists=1
     printf 'existing repository: %s\n' "${found%% *}"
   fi
   ((exists)) || hub::gh "${cmd[@]}" || exit
-  ((have_remote)) || hub::git remote add -- "$remote" "$url" || exit
+  if ((! have_remote)); then
+    # A repository that was there has branches: git fetches them, as in the original hub.
+    hub::git remote add ${exists:+-f} -- "$remote" "$url" || exit
+  fi
   # Not gh's --push: from some layouts it mirrors every ref.
   if ((push)); then hub::git push --set-upstream "$remote" HEAD || exit; fi
   url=https://$host/$owner/$repo
