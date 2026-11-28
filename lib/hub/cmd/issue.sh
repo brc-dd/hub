@@ -141,9 +141,9 @@
 #
 #     In `create`, `-m` and `-F` are hub's. Write gh's `-m MILESTONE` as `-M
 #     MILESTONE`, and gh's `-F FILE` as `--body-file FILE`. hub stops when the
-#     title or the body is given twice: by the message, and by gh's `-t`, `-b`
-#     or `--body-file`. `hub issue new`, gh's other name for `create`, takes
-#     gh's options only.
+#     title or the body is given twice: by the message, and by gh's `-t`,
+#     `-b`, `--body-file`, `-T` or `--recover`. `hub issue new`, gh's other
+#     name for `create`, takes gh's options only.
 #
 #     When `update` fails, GitHub's answer follows gh's message. It names the
 #     field that GitHub does not take.
@@ -242,6 +242,7 @@ hub_cmd_issue() {
 _hub_issue_create() {
   local n=$1 browse=0 copy=0 edit=0 editor=0 have_file=0 plain=1 rc=0
   local file='' text title='' body='' url out said hint unknown='' own_title='' own_body=''
+  local refusal=''
   local long='--message --file --assign --milestone --labels'
   local -a line=("${@:2}") front messages=() words=() repo=() create=() list
   front=("${line[@]:0:n}")
@@ -256,8 +257,8 @@ _hub_issue_create() {
       case $1 in
         -[ocemFaMl] | --browse | --copy | --edit | --editor | --message | --file | --assign | \
           --milestone | --labels)
-          hub::die "cannot tell whether $1 is an option or the value of $unknown, which hub" \
-            "does not know (write $unknown=VALUE, or put $1 before it)"
+          refusal=${refusal:-"cannot tell whether $1 is an option or the value of $unknown, which\
+ hub does not know (write $unknown=VALUE, or put $1 before it)"}
           ;;
       esac
       unknown=''
@@ -293,6 +294,8 @@ _hub_issue_create() {
         case $1 in
           -t | --title) own_title=$1 ;;
           -b | --body | --body-file | -T | --template) own_body=$1 ;;
+          # gh takes the title and the body from the file of an earlier run.
+          --recover) own_title=$1 own_body=$1 ;;
         esac
         plain=0
         words+=("$1" "$2")
@@ -314,6 +317,8 @@ _hub_issue_create() {
     shift
   done
 
+  # A refusal waits for the end of the line: --help after it prints the manual.
+  [[ -z $refusal ]] || hub::die "$refusal"
   ((${#messages[@]} == 0 || have_file == 0)) || hub::usage_error '-m and -F cannot be combined'
   ((! have_file)) || [[ -n $file ]] || hub::usage_error '-F needs a file name'
   if ((have_file || ${#messages[@]})); then

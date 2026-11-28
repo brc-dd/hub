@@ -218,6 +218,16 @@ GH_REPO=cli/cli gh release view v2.0.0'
   run hub release -R cli/cli edit -m 'Version 1' v1.0.0 -ph
   assert_success
   assert_manual release
+  # A word that hub refuses does not keep the manual away either.
+  run hub release edit -o --help v1.0.0
+  assert_success
+  assert_manual release
+  run hub release create -t 'Version 1' --help
+  assert_success
+  assert_manual release
+  run hub release create --future -m 'Version 1' v1.0.0 -h
+  assert_success
+  assert_manual release
   assert_gh_not_called
   # The other subcommands are gh's, the line as typed, and so is gh's other name for create.
   stub_gh 'release *' 'the help of gh'
@@ -318,7 +328,7 @@ GH_REPO=cli/cli gh release view v2.0.0'
 
 @test "hub release create and edit refuse a -t that can be no branch and no commit" {
   project
-  stub_create
+  stub_gh 'release *' "$URL"
   # gh's -t is the title. Through hub it is the target, as in the original hub.
   run hub release create v1.0.0 -t 'Version 1' -n 'The notes.'
   assert_status 1
@@ -331,9 +341,14 @@ GH_REPO=cli/cli gh release view v2.0.0'
   local sha=1a2b3c4d5e6f7a8b9c0d1a2b3c4d5e6f7a8b9c0d
   hub release create v1.0.0 -t "$sha" -m 'Version 1'
   hub release create v1.0.0 -t release/1.x -m 'Version 1'
+  # An empty target is no target, as in the original hub: gh leaves it out.
+  hub release create v1.0.0 -t '' -m 'Version 1'
+  hub release edit --commitish= -d v1.0.0
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
     "$MINE create --title Version 1 --notes  v1.0.0 --target $sha" \
-    "$MINE create --title Version 1 --notes  v1.0.0 --target release/1.x")"
+    "$MINE create --title Version 1 --notes  v1.0.0 --target release/1.x" \
+    "$MINE create --title Version 1 --notes  v1.0.0 --target " \
+    "$MINE edit --target  --draft v1.0.0")"
 }
 
 @test "hub release stops when the tag or its own option may be the value of an unknown option" {
@@ -362,6 +377,7 @@ GH_REPO=cli/cli gh release view v2.0.0'
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
     "$MINE create --future-option stable --generate-notes v1.0.0" \
     "$MINE create --title Version 1 --notes  --future-option stable v1.0.0 app.tgz" \
+    "$MINE edit --help v1.0.0 --future-option=stable" \
     "$MINE upload v1.0.0 app.tgz --clobber" "$MINE edit v1.0.0 --future-option=stable")"
 }
 
@@ -952,8 +968,10 @@ $URL"
     'gh release -R cli/cli create --title Version 1 --notes  --draft v1.0.0' \
     'gh release --repo cli/cli create --title Version 1 --notes  v1.0.0' \
     'gh release --repo cli/cli create --title Version 1 --notes  v1.0.0' \
+    'gh release --repo=cli/cli edit --help --draft v1.0.0' \
     'gh release --repo=cli/cli upload v1.0.0 app.tgz --clobber' \
     'gh release --repo=cli/cli edit --draft v1.0.0' \
+    'gh release --repo cli/cli edit --help --draft v1.0.0' \
     'gh release --repo cli/cli upload v1.0.0 app.tgz --clobber' \
     'gh release --repo cli/cli edit --draft v1.0.0' \
     'gh release -R cli/cli create --generate-notes v1.0.0')"
@@ -977,6 +995,7 @@ $URL"
   assert_success
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
     'GH_REPO=github.com/github/hub gh release create --title Version 1 --notes  v1.0.0' \
+    'GH_REPO=cli/cli gh release edit --help --prerelease v1.0.0' \
     'GH_REPO=cli/cli gh release upload v1.0.0 app.tgz --clobber' \
     'GH_REPO=cli/cli gh release edit --prerelease v1.0.0' \
     'GH_REPO=cli/cli gh release create --generate-notes v1.0.0' \
@@ -1078,6 +1097,7 @@ More. v1.0.0"
   assert_success
   assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
 $MINE edit --draft=false v1.0.0
+$MINE edit --help --prerelease v1.0.0
 $MINE upload v1.0.0 app.tgz --clobber
 $MINE edit --prerelease v1.0.0"
 }
@@ -1097,18 +1117,21 @@ $MINE edit --prerelease v1.0.0"
   project
   stub_gh 'release edit *' "$URL"
   stub_gh 'release upload *' ''
-  # A release that the edit publishes may take no more files: they go first.
+  # A release that the edit publishes may take no more files: they go first. Before that, gh
+  # reads the options of the edit, so that a line it refuses attaches nothing.
   run hub release edit -m 'Version 1' -a app.tgz --draft=false v1.0.0
   assert_success
   assert_output_equals "$URL"
-  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
+  assert_equals "$(gh_calls)" "$MINE edit --help --title Version 1 --draft=false v1.0.0
+$MINE upload v1.0.0 app.tgz --clobber
 $MINE edit --title Version 1 --draft=false v1.0.0"
   : >"$HUB_TEST_GH_LOG"
   stub_gh 'release upload *' 'release not found' 3
   run hub release edit -m 'Version 1' -a app.tgz v1.0.0
   assert_status 3
   assert_output_equals 'release not found'
-  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber"
+  assert_equals "$(gh_calls)" "$MINE edit --help --title Version 1 v1.0.0
+$MINE upload v1.0.0 app.tgz --clobber"
   stub_gh 'release upload *' '' 5
   run hub release edit -a app.tgz v1.0.0
   assert_status 5
@@ -1116,6 +1139,50 @@ $MINE edit --title Version 1 --draft=false v1.0.0"
   stub_gh 'release edit *' '' 4
   run hub release edit -d -a app.tgz v1.0.0
   assert_status 4
+}
+
+@test "hub release edit -a attaches nothing when gh would refuse the line of the edit" {
+  project
+  stub_gh 'release upload *' ''
+  stub_gh 'release edit *' '' 1
+  # gh release edit takes one argument.
+  run hub release edit v1.0.0 stray -a app.tgz
+  assert_status 1
+  assert_line_equals 0 'hub release: unexpected argument: stray'
+  assert_line_equals 1 "$USAGE"
+  assert_gh_not_called
+  # gh reads the options before the upload, and says what it does not take.
+  PATH=$(failing_gh 'unknown flag: --prerelase'):$PATH run hub release edit v1.0.0 -a app.tgz \
+    --prerelase
+  assert_status 1
+  assert_output_equals 'unknown flag: --prerelase'
+  assert_equals "$(gh_calls)" "$MINE edit --help v1.0.0 --prerelase"
+  # --noop asks nothing, and a line with files alone needs no such look.
+  : >"$HUB_TEST_GH_LOG"
+  run hub --noop release edit v1.0.0 -a app.tgz --prerelase
+  assert_success
+  assert_gh_not_called
+  run hub release edit v1.0.0 -a app.tgz
+  assert_success
+  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber"
+}
+
+@test "hub release create gives gh git's editor for the notes of its own questions" {
+  project
+  unset GH_PROMPT_DISABLED
+  git config core.editor 'my-editor --wait "$@"'
+  stub_gh 'config get prompt' enabled
+  stub_create
+  local bin
+  bin=$(recording_gh)
+  GH_EDITOR=nano PATH=$bin:$PATH run in_terminal "$HUB_BIN" release create v1.0.0 </dev/null
+  assert_success
+  # git starts this editor through the shell, and so does gh.
+  [[ $(<"$HUB_TEST_TMP/editor") == 'sh -c '* ]]
+  git config core.editor 'my-editor --wait'
+  GH_EDITOR=nano PATH=$bin:$PATH run in_terminal "$HUB_BIN" release create v1.0.0 </dev/null
+  assert_success
+  assert_equals "$(<"$HUB_TEST_TMP/editor")" 'my-editor --wait'
 }
 
 @test "hub release edit stops at a file it cannot read, before gh changes anything" {
@@ -1199,7 +1266,8 @@ $MINE edit --title Version 1 --draft=false v1.0.0"
   assert_success
   local expected="$MINE edit --title Version 1 --discussion-category General v1.0.0 --latest"
   expected+=' --verify-tag -n Other notes'
-  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
+  assert_equals "$(gh_calls)" "${expected/ edit / edit --help }
+$MINE upload v1.0.0 app.tgz --clobber
 $expected"
   : >"$HUB_TEST_GH_LOG"
   run hub release edit v1.0.0 --latest=false
@@ -1214,7 +1282,7 @@ $expected"
   assert_success
   run hub release edit v1.0.0 --tag=v1.0.2 -a app.tgz
   assert_success
-  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
+  assert_equals "$(gh_calls | grep -v ' edit --help ')" "$MINE upload v1.0.0 app.tgz --clobber
 $MINE edit --tag v1.0.1 v1.0.0
 $MINE upload v1.0.0 app.tgz --clobber
 $MINE edit v1.0.0 --tag v1.0.2"

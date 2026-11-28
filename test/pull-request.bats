@@ -667,6 +667,22 @@ SH
     run in_terminal "$HUB_BIN" pull-request -f </dev/null
   assert_success
   assert_output_lacks 'edited by core.editor'
+  # Plain words go to gh as they are: gh runs them itself, and names the editor by them.
+  printf '%s\n' '#!/bin/sh' 'printf "%s\n" "edited by a plain editor" >>"$2"' \
+    >"$HUB_TEST_TMP/plain-ed"
+  chmod +x "$HUB_TEST_TMP/plain-ed"
+  git config core.editor "$HUB_TEST_TMP/plain-ed --wait"
+  HUB_TEST_REAL_GH=$(command -v gh) PATH=$bin:$PATH GH_EDITOR=nano \
+    run in_terminal "$HUB_BIN" pull-request -f </dev/null
+  assert_success
+  assert_output_contains 'edited by a plain editor'
+  # gh's prefer_editor_prompt setting opens the editor on a message that is complete: that
+  # editor is git's too, though hub asked for none.
+  stub_create
+  bin=$(recording_gh)
+  GH_EDITOR=nano PATH=$bin:$PATH run hub pull-request -f -m 'Fix the bug'
+  assert_success
+  assert_equals "$(<"$HUB_TEST_TMP/editor")" "$HUB_TEST_TMP/plain-ed --wait"
 }
 
 @test "hub pull-request refuses before pushing when gh's configuration disables prompts" {

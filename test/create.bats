@@ -471,7 +471,7 @@ git remote add -- origin https://github.com/mislav/fresh.git'
   make_repo dotfiles
   stub_view mislav/dotfiles 'mislav/dotfiles PUBLIC'
   local refusal='hub create: mislav/dotfiles exists already and is public'
-  refusal+=' (use --public to add its remote)'
+  refusal+=' (use --public to take it as it is)'
   local opt
   # Without an option the repository would have been private, as with -p.
   for opt in --private -p --internal ''; do

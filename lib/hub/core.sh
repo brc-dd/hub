@@ -833,6 +833,12 @@ hub::no_prompt() {
 hub::use_git_editor() {
   local editor
   editor=$(git var GIT_EDITOR 2>/dev/null) && [[ -n $editor ]] || return 0
+  # gh names the editor in its own questions by the first word of GH_EDITOR, and it runs the
+  # words itself: plain words need no shell, and keep their name.
+  if [[ $editor =~ ^[A-Za-z0-9_./:=,@+%-]+(\ [A-Za-z0-9_./:=,@+%-]+)*$ ]]; then
+    export GH_EDITOR=$editor
+    return 0
+  fi
   export HUB_GIT_EDITOR=$editor
   # shellcheck disable=SC2016  # the shell that gh starts expands it
   export GH_EDITOR='sh -c '\''eval "$HUB_GIT_EDITOR \"\$1\""'\'' sh'

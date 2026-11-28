@@ -150,13 +150,14 @@ no_gh_path() {
 recording_gh() {
   local dir=$HUB_TEST_TMP/bin
   # In $HUB_TEST_TMP: args (one per line), env ("GH_HOST=X GH_REPO=Y", unset for an unset one),
-  # parent (the name of gh's parent process) and, with stdin, stdin.
+  # editor (GH_EDITOR, or unset), parent (the name of gh's parent process) and, with stdin, stdin.
   mkdir -p "$dir" || return 1
   {
     cat <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$@" >"$HUB_TEST_TMP/args"
 printf 'GH_HOST=%s GH_REPO=%s\n' "${GH_HOST-unset}" "${GH_REPO-unset}" >"$HUB_TEST_TMP/env"
+printf '%s\n' "${GH_EDITOR-unset}" >"$HUB_TEST_TMP/editor"
 ps -o comm= -p "$PPID" >"$HUB_TEST_TMP/parent"
 EOF
     if [[ ${1-} == stdin ]]; then

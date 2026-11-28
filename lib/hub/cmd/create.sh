@@ -179,7 +179,7 @@ hub_cmd_create() {
     # for it, and --push would publish the branch there.
     [[ ${what,,} == "${visibility#--}" ]] \
       || hub::die "$owner/$repo exists already and is ${what,,}" \
-        "(use --${what,,} to add its remote)"
+        "(use --${what,,} to take it as it is)"
     exists=1
     printf 'existing repository: %s\n' "${found%% *}"
   fi

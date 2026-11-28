@@ -332,8 +332,14 @@ assert_untouched() {
   assert_success
   assert_equals "$(git rev-parse HEAD^2)" "$pull"
   assert_equals "$(git log -1 --format=%B)" 'Merge the build fix'
-  # --ff-only writes no merge commit: no message is needed.
+  # --ff-only writes no merge commit: no message is needed. The option that comes last counts.
   git reset -q --hard "$base"
+  run hub merge --ff-only --no-ff "$url"
+  assert_status 1
+  assert_output_contains "the owner of the pull request's branch is gone"
+  run hub merge --ff-only --ff "$url"
+  assert_status 1
+  assert_output_contains "the owner of the pull request's branch is gone"
   run hub merge --ff-only "$url"
   assert_success
   assert_equals "$(git rev-parse HEAD)" "$pull"

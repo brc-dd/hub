@@ -474,6 +474,18 @@ stub_milestones() {
   assert_status 1
   assert_output_equals "hub issue: -F and -b both give the body ($file)"
   assert_gh_not_called
+  # gh's -T is the body too, and its --recover both the title and the body.
+  run hub issue create -m Crash -m 'It crashes.' --template 'Bug report'
+  assert_status 1
+  assert_output_equals "hub issue: -m and --template both give the body ($mine)"
+  run hub issue create -m Crash --recover input.json
+  assert_status 1
+  assert_output_equals "hub issue: -m and --recover both give the title ($mine)"
+  assert_gh_not_called
+  # gh refuses its --template next to a --body: hub adds no empty body of its own.
+  run hub --noop issue create -m Crash -T 'Bug report'
+  assert_output_equals \
+    "GH_REPO=github.com/mislav/hub gh issue create --title Crash -T Bug\\ report"
   # A title from -m and a body from gh's option lose nothing.
   run hub issue create -m Crash --body-file body.md -M v1.0
   assert_success
@@ -493,6 +505,16 @@ stub_milestones() {
   assert_status 1
   assert_output_contains 'cannot tell whether -m is an option or the value of -X'
   assert_gh_not_called
+  # The ways past it: the value attached, a word in between, and gh's --web, which takes none.
+  local created="GH_REPO=github.com/mislav/hub gh issue create --title Crash --body ''"
+  run hub --noop issue create --future=1 -m Crash
+  assert_output_equals "$created --future=1"
+  run hub --noop issue create --other value -m Crash
+  assert_output_equals "$created --other value"
+  run hub --noop issue create -w -m Crash
+  assert_output_equals "$created -w"
+  run hub --noop issue create --web -l bug -m Crash
+  assert_output_equals "$created --web --label bug"
   # Written apart from hub's options, or with its value attached, the line is gh's to read.
   run hub issue create -o -m Crash --future=1 --other value -w
   assert_success
@@ -535,9 +557,16 @@ stub_milestones() {
   assert_output_contains "$ISSUE"
   assert_equals "$(gh_calls)" $'gh config get prompt
 GH_REPO=github.com/mislav/hub gh issue create --editor'
-  assert_equals "$(sed -n 2p "$HUB_TEST_TMP/create.editor")" 'my-editor --wait'
-  [[ $(sed -n 1p "$HUB_TEST_TMP/create.editor") == 'sh -c '* ]]
+  # Plain words go to gh as they are: gh names the editor in its questions by the first word.
+  assert_equals "$(<"$HUB_TEST_TMP/create.editor")" $'my-editor --wait\nunset'
   assert_equals "$(<"$HUB_TEST_TMP/create.stdout")" terminal
+  # An editor that git would start through the shell goes through one for gh too.
+  git config core.editor '"$HOME/bin/my editor" --wait'
+  run in_terminal "$HUB_BIN" issue create </dev/null
+  assert_success
+  [[ $(sed -n 1p "$HUB_TEST_TMP/create.editor") == 'sh -c '* ]]
+  assert_equals "$(sed -n 2p "$HUB_TEST_TMP/create.editor")" '"$HOME/bin/my editor" --wait'
+  git config core.editor 'my-editor --wait'
   # The options that are not the message leave the editor to open.
   run in_terminal "$HUB_BIN" issue create -l bug -a alice -M v1 -R cli/cli </dev/null
   assert_success
@@ -557,7 +586,7 @@ GH_REPO=github.com/mislav/hub gh issue create --editor'
     assert_success
     assert_equals "$(recorded create)" \
       '<issue><create><--title><Crash on start><--body><No output.><--editor><--label><bug>'
-    assert_equals "$(sed -n 2p "$HUB_TEST_TMP/create.editor")" 'my-editor --wait'
+    assert_equals "$(sed -n 1p "$HUB_TEST_TMP/create.editor")" 'my-editor --wait'
   done
   # An empty message is no message, and gh's own options do not keep -e from the editor.
   run in_terminal "$HUB_BIN" issue create -e -m '' </dev/null
@@ -582,8 +611,8 @@ GH_REPO=github.com/mislav/hub gh issue create --editor'
     run in_terminal "$HUB_BIN" issue create "${words[@]}" </dev/null
     assert_success
     assert_equals "$(recorded create)" "<issue><create>$(printf '<%s>' "${words[@]}")"
-    # An editor that gh opens for one of its own questions is git's too.
-    assert_equals "$(sed -n 2p "$HUB_TEST_TMP/create.editor")" 'my-editor --wait'
+    # An editor that gh opens for one of its own questions is git's too, under its own name.
+    assert_equals "$(sed -n 1p "$HUB_TEST_TMP/create.editor")" 'my-editor --wait'
   done
   # Without a terminal too: gh says what it misses.
   run hub issue create -t Crash
@@ -828,6 +857,10 @@ GH_REPO=github.com/mislav/hub gh $NEWEST"
   assert_manual issue
   # Without a value, -m is an error only when no help is asked for.
   run hub issue create -h -m
+  assert_success
+  assert_manual issue
+  # A word that hub refuses does not keep the manual away either.
+  run hub issue create --future -m Crash -h
   assert_success
   assert_manual issue
   assert_gh_not_called
@@ -1185,6 +1218,10 @@ gh $PATCH/1337 --jq empty -F milestone=42"
   assert_status 1
   assert_output_equals 'gh: Validation Failed (HTTP 422)'
   assert_equals "$(gh_calls)" "gh $PATCH/12 --jq empty -f state=later"
+  # Any status of gh's is hub's.
+  stub_gh 'api --hostname * --method PATCH *' '' 4
+  run hub issue update 12 -s later
+  assert_status 4
   # GitHub's answer names the field it refuses: gh prints it unfiltered, and hub passes it on
   # as a line of its own, on standard error.
   local answer='{"message":"Validation Failed","errors":[{"field":"state","code":"invalid"}]}'

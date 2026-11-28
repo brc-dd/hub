@@ -132,7 +132,9 @@
 #     gh's options only.
 #
 #     `edit` attaches the files first. A draft that the same command
-#     publishes may take no more files afterwards.
+#     publishes may take no more files afterwards. Before the files go, gh
+#     reads the options of the edit, so a line that it refuses attaches
+#     nothing.
 #
 #     hub checks that it can read every `-a` FILE before gh creates or
 #     changes anything. A FILE with `*`, `?`, `[` or `\` in its name is
@@ -220,9 +222,10 @@ hub_cmd_release() {
 _hub_release_write() {
   local sub=${*:$1+2:1} browse=0 copy=0 edit=0 have_file=0 message provided=0
   local file='' text title='' body='' i path tag url='' shown=0 rc=0 glob='\*?['
-  local last=0 dashdash=0 said hint unknown='' doubt='' own_title='' own_notes=''
+  local last=0 dashdash=0 said hint unknown='' doubt='' own_title='' own_notes='' strange=''
+  local refusal=''
   local long='--attach --message --file --commitish'
-  local -a repo=("${@:2:$1}") words=() files=() messages=() mine=()
+  local -a repo=("${@:2:$1}") words=() files=() messages=() mine=() extra=()
   shift "$(($1 + 2))"
   # gh's own options that take a value are listed too, -n and -R among the short ones: such a
   # value is no option of hub's, whatever it looks like. gh's -t and -F are the original hub's.
@@ -233,7 +236,7 @@ _hub_release_write() {
     if ((dashdash)) || [[ $1 != -?* ]]; then
       # An argument: the first one is the tag. After an option that hub does not know, it may
       # be that option's value instead.
-      if [[ -z ${tag+set} ]]; then tag=$1 doubt=$unknown; fi
+      if [[ -z ${tag+set} ]]; then tag=$1 doubt=$unknown; else extra+=("$1"); fi
       unknown=''
       words+=("$1") last=${#words[@]}
       shift
@@ -242,8 +245,8 @@ _hub_release_write() {
     if [[ -n $unknown ]]; then
       case $1 in
         -[dpeocamFt] | --edit | --browse | --copy | --attach | --message | --file | --commitish)
-          hub::die "cannot tell whether $1 is an option or the value of $unknown, which hub" \
-            "does not know (write $unknown=VALUE, or put $1 before it)"
+          refusal=${refusal:-"cannot tell whether $1 is an option or the value of $unknown, which\
+ hub does not know (write $unknown=VALUE, or put $1 before it)"}
           ;;
       esac
       unknown=''
@@ -258,8 +261,8 @@ _hub_release_write() {
       -o | --browse | -c | --copy)
         # The original hub's edit had neither, and gh's has neither: hub says so before any
         # file is uploaded.
-        [[ $sub == create ]] \
-          || hub::die "$1 is not supported with edit (gh release edit prints the release's URL)"
+        [[ $sub == create ]] || refusal=${refusal:-"$1 is not supported with edit (gh release\
+ edit prints the release's URL)"}
         if [[ $1 == -o || $1 == --browse ]]; then browse=1; else copy=1; fi
         ;;
       # With one of these gh has its notes, and asks no questions.
@@ -282,9 +285,9 @@ _hub_release_write() {
           -F | --file) file=$2 have_file=1 ;;
           -t | --commitish)
             # gh's -t is the title: a value that can be no branch and no commit is one.
-            git check-ref-format "refs/heads/$2" 2>/dev/null \
-              || hub::die "not a branch or a commit: $(hub::shown "$2") (here $1 is the" \
-                'target, and the title is -m or --title)'
+            [[ -z $2 ]] || git check-ref-format "refs/heads/$2" 2>/dev/null \
+              || refusal=${refusal:-"not a branch or a commit: $(hub::shown "$2") (here $1 is the\
+ target, and the title is -m or --title)"}
             words+=(--target "$2")
             ;;
           # For every gh command of this line: in front of the subcommand.
@@ -297,13 +300,15 @@ _hub_release_write() {
         ;;
       *)
         # An option that hub does not know may take the next word as its value.
-        words+=("$1")
+        words+=("$1") strange=$1
         [[ $1 == *=* ]] || unknown=$1
         ;;
     esac
     shift
   done
 
+  # A refusal waits for the end of the line: --help after it prints the manual.
+  [[ -z $refusal ]] || hub::die "$refusal"
   message=$((have_file + ${#messages[@]}))
   [[ -n ${tag-} ]] || hub::usage_error 'the tag is missing'
   ((${#messages[@]} == 0 || have_file == 0)) || hub::usage_error '-m and -F cannot be combined'
@@ -360,6 +365,15 @@ _hub_release_write() {
         '-t or -a)'
     hub::gh_project "${repo[@]}"
     if ((${#files[@]})); then
+      # gh reads the edit only after the files are attached. What it would refuse then is
+      # refused now: a second argument, which gh release edit never takes, and an option that
+      # gh does not know or whose value it cannot read. With --help gh reads the options, says
+      # what is wrong with one, and does nothing else.
+      ((${#extra[@]} == 0)) || [[ -n $strange ]] \
+        || hub::usage_error "unexpected argument: $(hub::shown "${extra[0]}")"
+      if ((${#words[@]} - dashdash > 1)) && [[ ${HUB_NOOP-} != 1 ]]; then
+        gh release "${repo[@]}" edit --help "${words[@]}" >/dev/null || exit
+      fi
       # The files first: a release that the edit publishes may take no more of them. The
       # original hub replaced an attached file of the same name: gh's --clobber.
       _hub_release_line "$((1 + ${#files[@]}))" "$tag" "${files[@]}" --clobber
