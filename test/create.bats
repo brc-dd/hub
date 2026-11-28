@@ -8,6 +8,10 @@ setup() {
   stub_gh 'repo create *' ''
 }
 
+# What create asks gh about a repository of that name, and a stub for the answer.
+VIEW='.nameWithOwner + " " + .visibility'
+stub_view() { stub_gh "repo view github.com/$1 --json nameWithOwner,visibility --jq *" "$2"; }
+
 @test "hub create makes a private repository of yours named after the top directory" {
   make_repo dotfiles
   mkdir sub
@@ -185,6 +189,7 @@ setup() {
   assert_success
   assert_equals "$(gh_calls)" "gh config get user -h github.com
 gh config get git_protocol -h github.com
+gh repo view github.com/mislav/work --json nameWithOwner,visibility --jq $VIEW
 gh repo create github.com/mislav/work --private"
 }
 
@@ -415,6 +420,58 @@ gh repo create github.com/mislav/work --private"
   assert_output_contains 'remote upstream is in the way of the name upstream/mine'
   run gh_calls
   assert_output_lacks 'repo create'
+}
+
+@test "hub create adds the remote for a repository that exists already, and creates nothing" {
+  git init -q --bare "$(server_dir mislav/dotfiles)"
+  make_repo dotfiles
+  stub_view mislav/dotfiles 'mislav/dotfiles PUBLIC'
+  run hub create --push
+  assert_success
+  assert_line_equals 0 'existing repository: mislav/dotfiles'
+  assert_equals "$(git remote get-url origin)" https://github.com/mislav/dotfiles.git
+  assert_equals "$(server_ref mislav/dotfiles main)" "$(tip main)"
+  run gh_calls
+  assert_output_lacks 'repo create'
+  git remote remove origin
+  # GitHub ignores case, and answers with the repository's own spelling.
+  stub_view Mislav/DotFiles 'mislav/dotfiles PUBLIC'
+  run hub --noop create Mislav/DotFiles -d 'My dotfiles'
+  assert_success
+  assert_output_equals 'existing repository: mislav/dotfiles
+git remote add -- origin https://github.com/Mislav/DotFiles.git'
+}
+
+@test "hub create refuses a visibility that the existing repository does not have" {
+  make_repo dotfiles
+  stub_view mislav/dotfiles 'mislav/dotfiles PUBLIC'
+  run hub create --private
+  assert_status 1
+  assert_output_equals \
+    'hub create: mislav/dotfiles exists already and is public (leave out --private)'
+  run hub create -p
+  assert_status 1
+  assert_output_equals 'hub create: mislav/dotfiles exists already and is public (leave out -p)'
+  assert_equals "$(git remote)" ''
+  run hub create --public
+  assert_success
+  assert_equals "$(git remote)" origin
+  stub_view mislav/dotfiles 'mislav/dotfiles INTERNAL'
+  git remote remove origin
+  run hub create --internal
+  assert_success
+  run gh_calls
+  assert_output_lacks 'repo create'
+}
+
+@test "hub create creates the repository when GitHub answers for another one, as after a rename" {
+  make_repo dotfiles
+  stub_view mislav/dotfiles 'mislav/dots PRIVATE'
+  run hub create
+  assert_success
+  assert_output_lacks 'existing repository'
+  assert_gh_called 'repo create github.com/mislav/dotfiles --private'
+  assert_equals "$(git remote get-url origin)" https://github.com/mislav/dotfiles.git
 }
 
 @test "hub create names an invalid GH_HOST once, whatever the operand" {

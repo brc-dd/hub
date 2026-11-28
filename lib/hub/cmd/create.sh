@@ -73,6 +73,11 @@
 #     pushes anywhere else is an error. Name another one with
 #     `--remote-name`.
 #
+#     When the repository exists on GitHub already, hub creates nothing,
+#     prints `existing repository: OWNER/NAME` and adds the remote for it, as
+#     the original hub did. `--private`, `--public` or `--internal` must then
+#     agree with what the repository is.
+#
 #     The repository is created on the default host, unless NAME has a host
 #     or is a URL. The URL of a new remote follows gh's `git_protocol`.
 #
@@ -91,13 +96,14 @@
 hub_cmd_create() {
   local visibility=--private description='' homepage='' remote=origin push=0 browse=0 copy=0
   local host owner='' repo url branch rc=0 found there who what pushes have_remote=0
+  local chosen='' exists=0
   local -a operands=() cmd
   hub::normalize_opts dh '--description --homepage --remote-name' "$@"
   set -- "${HUB_ARGS[@]}"
   while (($#)); do
     case $1 in
-      -p | --private) visibility=--private ;;
-      --public | --internal) visibility=$1 ;;
+      -p | --private) visibility=--private chosen=$1 ;;
+      --public | --internal) visibility=$1 chosen=$1 ;;
       -d | --description | -h | --homepage | --remote-name)
         (($# >= 2)) || hub::usage_error "$1 needs a value"
         case $1 in
@@ -162,7 +168,18 @@ hub_cmd_create() {
   cmd=(repo create "$host/$owner/$repo" "$visibility")
   [[ -z $description ]] || cmd+=(--description "$description")
   [[ -z $homepage ]] || cmd+=(--homepage "$homepage")
-  hub::gh "${cmd[@]}" || exit
+  # A repository that is there already gets its remote, as in the original hub, and nothing is
+  # created. GitHub answers for a renamed repository under its new name: that one is another.
+  if found=$(hub::gh_query repo view "$host/$owner/$repo" --json nameWithOwner,visibility \
+    --jq '.nameWithOwner + " " + .visibility') \
+    && [[ ${found,,} == "${owner,,}/${repo,,} "* ]]; then
+    what=${found##* }
+    [[ -z $chosen || ${what,,} == "${visibility#--}" ]] \
+      || hub::die "$owner/$repo exists already and is ${what,,} (leave out $chosen)"
+    exists=1
+    printf 'existing repository: %s\n' "${found%% *}"
+  fi
+  ((exists)) || hub::gh "${cmd[@]}" || exit
   ((have_remote)) || hub::git remote add -- "$remote" "$url" || exit
   # Not gh's --push: from some layouts it mirrors every ref.
   if ((push)); then hub::git push --set-upstream "$remote" HEAD || exit; fi
