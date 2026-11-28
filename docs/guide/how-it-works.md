@@ -130,6 +130,7 @@ the alias costs one start of bash before git takes over. That is about 20
 milliseconds, and it works with any bash, even the old one on macOS. A word
 that is neither git's nor hub's, such as an alias of your own, costs one
 `git config` lookup more: hub asks git whether the alias names one of hub's
+commands. When it does, hub asks git once more, for the list of its own
 commands.
 
 hub's own commands and the git commands that hub extends, such as `checkout`,
