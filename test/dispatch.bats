@@ -178,6 +178,25 @@ logging_git() {
   printf '[alias]\n\tcx = log --oneline\n' >>.git/config
   run hub --noop cx "$pull"
   assert_output_equals "git cx $pull"
+  # The subsection form keeps the name as it was typed, as git reads it.
+  printf '[alias "Dx"]\n\tcommand = checkout\n' >>.git/config
+  run hub --noop Dx "$pull"
+  assert_output_equals "gh pr checkout $pull"
+  run hub --noop dx "$pull"
+  assert_output_equals "git dx $pull"
+}
+
+@test "an alias named like a command that git has deprecated is followed, as git follows it" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  git --list-cmds=deprecated 2>/dev/null | grep -qx pack-redundant \
+    || skip 'this git has no deprecated pack-redundant'
+  git config alias.pack-redundant 'log -1 --format=%s'
+  run git pack-redundant
+  assert_output_equals 'initial commit'
+  git config alias.pack-redundant 'browse -u'
+  run hub pack-redundant
+  assert_success
+  assert_output_equals 'https://github.com/mislav/dotfiles'
 }
 
 @test "a followed alias whose line turns out to be git's reaches git as typed" {
@@ -201,6 +220,16 @@ logging_git() {
   PATH=$bin:$PATH run hub --noop co main
   assert_output_equals 'git checkout main'
   run grep -c -F 'config -z --get-regexp ^alias\.(co|co\.command)$' "$HUB_TEST_TMP/git.log"
+  assert_output_equals 1
+  # An alias for a command of hub's costs one more call: git's own list of commands.
+  run grep -c -e '^config -z --get-regexp' -e '^--list-cmds=' "$HUB_TEST_TMP/git.log"
+  assert_output_equals 2
+  # Any other alias costs the lookup alone.
+  : >"$HUB_TEST_TMP/git.log"
+  git config alias.lg 'log --oneline'
+  PATH=$bin:$PATH run hub --noop lg
+  assert_output_equals 'git lg'
+  run grep -c -e '^config -z --get-regexp' -e '^--list-cmds=' "$HUB_TEST_TMP/git.log"
   assert_output_equals 1
 }
 

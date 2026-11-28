@@ -343,7 +343,11 @@ if [[ $hub_name =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ && ! -f $HUB_LIB/cmd/$hub_name.sh 
     # asked only once an alias for a command of hub's was found.
     if [[ ${hub_words[0]} =~ ^[a-z][a-z0-9-]*$ && -f $HUB_LIB/cmd/${hub_words[0]}.sh ]] \
       && hub_cmds=$(git --list-cmds=main,others 2>/dev/null) \
-      && [[ $'\n'$hub_cmds$'\n' != *$'\n'"$hub_name"$'\n'* ]]; then
+      && { [[ $'\n'$hub_cmds$'\n' != *$'\n'"$hub_name"$'\n'* ]] || {
+        # git does read an alias for a command that it has deprecated, and lists the command.
+        hub_cmds=$(git --list-cmds=deprecated 2>/dev/null)
+        [[ $'\n'$hub_cmds$'\n' == *$'\n'"$hub_name"$'\n'* ]]
+      }; }; then
       hub_name=${hub_words[0]}
       hub_followed=1
       set -- "${hub_words[@]:1}" "$@"
