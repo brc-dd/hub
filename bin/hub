@@ -308,14 +308,44 @@ hub_git_commands=' add annotate archive bisect blame branch bundle cat-file chec
  show-ref sparse-checkout stash status switch symbolic-ref tag update-index update-ref var
  whatchanged worktree '
 hub_plain='^[A-Za-z0-9][A-Za-z0-9_./:=,@+% -]*$'
+# The words after the command as they were typed: a line that turns out to be git's goes to git
+# with them, and git expands the alias itself.
+hub_typed=("$@")
+hub_followed=0
 if [[ $hub_name =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ && ! -f $HUB_LIB/cmd/$hub_name.sh ]] \
   && [[ ${hub_git_commands//$'\n'/ } != *" $hub_name "* ]]; then
   hub_refuse_git_is_hub
-  hub_alias=$(git "${hub_globals[@]}" config --get "alias.$hub_name" 2>/dev/null) || hub_alias=''
+  # git has two ways to write an alias: alias.NAME, the name in any case, and [alias "NAME"]
+  # command = VALUE, the name as typed. git takes the last entry in its own order, and so does
+  # this loop. GIT_CONFIG points git config, and no other git command, at another file: git
+  # itself reads its aliases from the usual files.
+  hub_key=$hub_name
+  case $hub_key in
+    *[A-Z]*) hub_key=$(printf '%s\n' "$hub_key" | tr '[:upper:]' '[:lower:]') ;;
+  esac
+  hub_alias=''
+  while IFS= read -r -d '' hub_entry; do
+    hub_alias=$hub_entry
+  done < <(
+    unset GIT_CONFIG
+    git "${hub_globals[@]}" config -z --get-regexp \
+      "^alias\\.($hub_key|$hub_name\\.command)\$" 2>/dev/null
+  )
+  # An entry is the key, a newline and the value. A key without a value has no newline.
+  case $hub_alias in
+    *$'\n'*) hub_alias=${hub_alias#*$'\n'} ;;
+    *) hub_alias='' ;;
+  esac
   if [[ $hub_alias =~ $hub_plain ]]; then
     read -r -a hub_words <<<"$hub_alias"
-    if [[ ${hub_words[0]} =~ ^[a-z][a-z0-9-]*$ && -f $HUB_LIB/cmd/${hub_words[0]}.sh ]]; then
+    # git reads no alias for a word that names one of its commands, whether built in or a
+    # git-WORD on PATH. The list above is only the common ones: git has the whole answer, and is
+    # asked only once an alias for a command of hub's was found.
+    if [[ ${hub_words[0]} =~ ^[a-z][a-z0-9-]*$ && -f $HUB_LIB/cmd/${hub_words[0]}.sh ]] \
+      && hub_cmds=$(git --list-cmds=main,others 2>/dev/null) \
+      && [[ $'\n'$hub_cmds$'\n' != *$'\n'"$hub_name"$'\n'* ]]; then
       hub_name=${hub_words[0]}
+      hub_followed=1
       set -- "${hub_words[@]:1}" "$@"
     fi
   fi
@@ -326,6 +356,7 @@ fi
 if [[ -z ${hub_word+set} || ! $hub_name =~ ^[a-z][a-z0-9-]*$ ]] \
   || [[ ! -f $HUB_LIB/cmd/$hub_name.sh ]] \
   || [[ $hub_name == init && $hub_bare_then_c == 1 && $hub_keep_git_dir == 0 ]]; then
+  ((! hub_followed)) || set -- "${hub_typed[@]}"
   set -- "${hub_globals[@]}" ${hub_word+"$hub_word"} "$@"
   if ((HUB_NOOP)); then
     printf -v hub_line '%q ' git "$@"

@@ -131,9 +131,60 @@ logging_git() {
   assert_success
   assert_output_equals 'from the shell'
   # hub's own command wins over an alias of its name, as before.
-  git config alias.browse '!echo not this'
+  git config alias.browse ci-status
   run hub --noop browse -u
   assert_output_equals 'https://github.com/mislav/dotfiles'
+}
+
+@test "an alias named like a command of git's is not followed: git never reads such an alias" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  # A command that is not on hub's short list of git's commands.
+  git config alias.prune 'fetch --prune'
+  run hub --noop prune
+  assert_success
+  assert_output_equals 'git prune'
+  # A git-NAME on PATH runs before alias.NAME is read.
+  mkdir -p "$HUB_TEST_TMP/ext"
+  printf '%s\n' '#!/bin/sh' 'echo external git-foo' >"$HUB_TEST_TMP/ext/git-foo"
+  chmod +x "$HUB_TEST_TMP/ext/git-foo"
+  git config alias.foo 'browse -u'
+  PATH=$HUB_TEST_TMP/ext:$PATH run git foo
+  assert_output_equals 'external git-foo'
+  PATH=$HUB_TEST_TMP/ext:$PATH run hub foo
+  assert_output_equals 'external git-foo'
+  # Without that program the alias is followed.
+  run hub foo
+  assert_output_equals 'https://github.com/mislav/dotfiles'
+}
+
+@test "hub reads an alias where git reads it: any case, the subsection form, never GIT_CONFIG" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  local pull=https://github.com/rails/rails/pull/42
+  git config alias.co checkout
+  # git ignores the case of an alias's name.
+  run hub --noop CO "$pull"
+  assert_output_equals "gh pr checkout $pull"
+  # GIT_CONFIG names the file of git config alone: git reads no alias from it.
+  printf '[alias]\n\tzap = browse -u\n' >"$HUB_TEST_TMP/other.cfg"
+  GIT_CONFIG=$HUB_TEST_TMP/other.cfg run hub --noop zap
+  assert_output_equals 'git zap'
+  GIT_CONFIG=$HUB_TEST_TMP/other.cfg run hub --noop co "$pull"
+  assert_output_equals "gh pr checkout $pull"
+  # [alias "NAME"] command = VALUE, from git 2.54 on. The entry that comes last wins.
+  printf '[alias "cx"]\n\tcommand = checkout\n' >>.git/config
+  git cx main 2>/dev/null || skip 'this git does not know alias.NAME.command'
+  run hub --noop cx "$pull"
+  assert_output_equals "gh pr checkout $pull"
+  printf '[alias]\n\tcx = log --oneline\n' >>.git/config
+  run hub --noop cx "$pull"
+  assert_output_equals "git cx $pull"
+}
+
+@test "a followed alias whose line turns out to be git's reaches git as typed" {
+  mkdir d
+  run hub --noop -c 'alias.mk=init proj' --bare -C d mk
+  assert_success
+  assert_output_equals 'git -c alias.mk=init\ proj --bare -C d mk'
 }
 
 @test "hub asks git about an alias only for a word that is neither hub's nor a git command" {
@@ -146,10 +197,10 @@ logging_git() {
   PATH=$bin:$PATH run hub --noop commit -m x
   PATH=$bin:$PATH run hub --noop checkout main
   run cat "$HUB_TEST_TMP/git.log"
-  assert_output_lacks 'config --get alias'
+  assert_output_lacks 'get-regexp ^alias'
   PATH=$bin:$PATH run hub --noop co main
   assert_output_equals 'git checkout main'
-  run grep -c 'config --get alias.co' "$HUB_TEST_TMP/git.log"
+  run grep -c -F 'config -z --get-regexp ^alias\.(co|co\.command)$' "$HUB_TEST_TMP/git.log"
   assert_output_equals 1
 }
 
@@ -434,4 +485,18 @@ found ../deep/file"
   assert_status 1
   assert_output_contains 'hub: bash 5 or newer is required for hub'"'"'s commands (this is bash 3.'
   assert_output_contains '; on macOS: brew install bash)'
+  # The alias lookup runs in the old bash too: git's aliases stay git's, hub's are refused.
+  git config alias.lg 'log -1 --format=%s'
+  git config alias.co checkout
+  run /bin/bash "$HUB_BIN" lg
+  assert_success
+  assert_output_equals 'initial commit'
+  run /bin/bash "$HUB_BIN" LG
+  assert_success
+  assert_output_equals 'initial commit'
+  run /bin/bash "$HUB_BIN" --noop hash-object x
+  assert_output_equals 'git hash-object x'
+  run /bin/bash "$HUB_BIN" co main
+  assert_status 1
+  assert_output_contains 'hub: bash 5 or newer is required for hub'"'"'s commands'
 }
