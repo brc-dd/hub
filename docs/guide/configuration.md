@@ -86,7 +86,7 @@ machine with neither a browser nor a clipboard tool, `-u` prints the URL.
 | `GH_REPO` | [The project](./repositories#the-project), as `[HOST/]OWNER/REPO` or a URL, instead of the one the remotes point to. gh reads it too: hub sets it for `pr`, `issue`, `release` and `api` when you have not. |
 | `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN` | gh's [token variables](#tokens). |
 | `GH_BROWSER`, `BROWSER` | [The browser](#browser-and-clipboard). |
-| `GH_PROMPT_DISABLED` | With it set, gh does not ask questions, so `pull-request` needs its message from `-m`, `-F` or `--no-edit`. |
+| `GH_PROMPT_DISABLED` | With it set, gh asks no questions and opens no editor, so `pull-request` needs its message from `-m`, `-F` or `--no-edit`. |
 
 Everything else that gh reads from the environment applies to the commands
 hub passes to it.
@@ -111,6 +111,8 @@ for one command.
 |---|---|---|
 | `branch.NAME.pushRemote`, `remote.pushDefault` | `pull-request`, `compare`, `browse` | The remote a branch is pushed to. See [where a branch is pushed](./repositories#where-a-branch-is-pushed). |
 | `branch.NAME.gh-merge-base` | `pull-request` | gh's setting for the base branch of the branch's pull request. gh reads it from version 2.64 on. |
+| `core.editor` | `pull-request`, `issue create` | The editor for the message, after the variable `GIT_EDITOR` and before `VISUAL` and `EDITOR`, as in git. |
+| `alias.NAME` | every command | A git alias of plain words, such as `alias.co = checkout`, works for hub's commands too. |
 
 The settings of the original hub, such as `hub.protocol`, are gone.
 [Coming from the original hub](./coming-from-hub#you-log-in-through-gh) says

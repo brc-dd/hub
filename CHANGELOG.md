@@ -32,6 +32,14 @@ All notable changes to hub are documented here. The format follows
   `script/man` (`make man`) renders them.
 - `hub help hub` prints hub's own manual, and `hub help hub-COMMAND` the
   manual of any command.
+- `issue create`, `issue update`, `release create` and `release edit` take
+  the options of hub 2.x again: `-m`, `-F`, `-a`, `-M`, `-l`, `-s`, `-d`,
+  `-p`, `-t`, `-o` and `-c`. Before, the words went to gh as typed, where
+  `issue create -m` is the milestone and `release create -t` the title. The
+  other subcommands of `issue` and `release` stay gh's.
+- A git alias of plain words that names one of hub's commands is followed, as
+  in hub 2.x: with `alias.co = checkout`, `git co PULL-REQUEST-URL` checks the
+  pull request out.
 - A website at https://brc-dd.github.io/hub/ with a guide and every manual.
   It replaces the documents under `docs/`.
 
@@ -44,6 +52,17 @@ All notable changes to hub are documented here. The format follows
 - `create` keeps a remote that already points at the repository it is about
   to create, so `create` works after `init -g`. A remote of that name that
   points anywhere else is refused, as before.
+- `pull-request` without `-m` or `-F` opens your editor again, as in hub
+  2.x, instead of gh's questions. It is the editor git uses, `core.editor`
+  included. gh's questions are `hub pr create`.
+- `pull-request -h BRANCH` without an owner is a branch in the repository
+  that the current branch is pushed to, as in hub 2.x: your fork, when you
+  work from one. Before, it was a branch of the project.
+- `create` adds the remote for a repository that exists on GitHub already,
+  as hub 2.x did, instead of ending with gh's error.
+- `sync` fast-forwards a branch without an upstream branch from the remote's
+  branch of the same name, as hub 2.x did, and warns when such a branch has
+  commits of its own.
 - `pr`, `issue`, `release` and `api` work on the project, as in hub 2.x: hub
   names it to gh in `GH_REPO` unless you pass `-R` or set `GH_REPO`. Before,
   gh chose the repository, and in a clone with a fork it stopped on a

@@ -102,16 +102,26 @@ git pr show 42               # gh pr view 42
 git release show v1.0        # gh release view v1.0
 ```
 
+The subcommands that create or change something still take the original's
+options: `issue create`, `issue update`, `release create` and `release edit`.
+
+```sh
+git issue create -m 'Crash on start' -l bug -o
+git issue update 42 -s closed
+git release create -d -m 'Version 2.0' -a app.tgz v2.0
+git release edit --draft=false v2.0
+```
+
 They work on the project, as before: `upstream`, then `github`, then
 `origin`. hub names it to gh, so gh's own choice of a repository, the one
 from `gh repo set-default`, is not asked for and not used. `-R OWNER/REPO`
 names another repository for one command.
 
-Their options and output are gh's. Some options you remember are spelled
-differently. The `--format` placeholders are gone, and gh's `--json` and
-`--jq` replace them. The lists print gh's table, and columns separated by
-tabs in a pipe, where the original printed `#N  TITLE` lines. A script that
-read the old output needs `--json`.
+For the other subcommands, the options and the output are gh's. Some options
+you remember are spelled differently. The `--format` placeholders are gone,
+and gh's `--json` and `--jq` replace them. The lists print gh's table, and
+columns separated by tabs in a pipe, where the original printed `#N  TITLE`
+lines. A script that read the old output needs `--json`.
 
 These are the differences you are most likely to meet:
 
@@ -121,12 +131,9 @@ These are the differences you are most likely to meet:
 | `pr list -h BRANCH -b BASE` | `pr list -H BRANCH -B BASE` |
 | `pr checkout 42 BRANCH` | `pr checkout 42 -b BRANCH` |
 | `issue -c USER`, `-M MILESTONE` | `issue list -A USER`, `-m MILESTONE` |
-| `issue create -m 'Title'` | `issue create -t 'Title' -b 'Body'`. gh's `-m` is the milestone. |
-| `issue update 42 -s closed` | `issue close 42` |
 | `issue labels` | `gh label list` |
 | `release` (printed the tags alone) | `release list --json tagName --jq '.[].tagName'` |
 | `release show TAG` (printed the title and the notes) | `release view TAG`, which prints more. The notes alone: `--json body --jq .body`. |
-| `release create -m 'Title' -a FILE TAG` | `release create TAG FILE -t 'Title' -n 'Notes'` |
 | `gist show ID` | `gist view ID --raw`, which prints the description first |
 | `gist create -c FILE` | `gist create FILE`, which prints the URL |
 | `api --flat` | `api --jq EXPRESSION` |
@@ -136,32 +143,24 @@ Each command's manual has the full list: [pr](/reference/hub-pr#notes),
 [issue](/reference/hub-issue#notes), [release](/reference/hub-release#notes),
 [gist](/reference/hub-gist#notes), [api](/reference/hub-api#notes).
 
-### `pull-request` asks instead of opening an editor
+### The `pull-request` editor is opened by gh
 
-Without `-m` or `-F`, the original hub opened your editor. gh asks for the
-title and the body in the terminal instead. `-e` still opens the editor, and
-`--no-edit` still takes the message from the first commit. Where gh cannot
-ask, as in a script, hub stops. Give `-m`, `-F` or `--no-edit` there.
+Without `-m` or `-F`, your editor opens, as before. It is the editor git
+uses. gh runs it, so two things differ from the original:
 
-The editor and what it starts with are gh's:
-
-- gh opens the editor from `GH_EDITOR`, its `editor` setting, `GIT_EDITOR`,
-  `VISUAL` or `EDITOR`. It does not read git's `core.editor`. To keep the
-  editor git uses, run `gh config set editor "$(git var GIT_EDITOR)"` once.
 - In the editor, the first line is the title and the rest is the body. The
   original took the first paragraph as the title and dropped comment lines.
-- The original put the project's pull request template into the editor.
-  gh's prompts offer the templates that the project has on GitHub. With
-  `-e`, the editor opens without a template.
+- The project's pull request template is not filled in. For gh's own
+  questions, which offer the templates, run `git pr create`.
+
+Where no editor can open, as in a script, hub stops. Give `-m`, `-F` or
+`--no-edit` there.
 
 ### `pull-request` options that mean something else
 
 - `-l LABEL` takes labels that exist. The original created a missing label.
   gh stops with an error before it opens the pull request. Create the label
   first: `gh label create NAME`.
-- `-h BRANCH` is a branch of the project. For a branch in your fork, write
-  `-h LOGIN:BRANCH`. The original looked for `BRANCH` where your current
-  branch is pushed.
 - `-p` pushes a new branch to your fork when the repository has a remote
   for it. The original pushed it to the project's remote.
 
@@ -175,9 +174,9 @@ somewhere else, hub stops before it creates anything, and you pass
 `--remote-name NAME`. The original created the repository anyway and printed
 a warning.
 
-When the repository exists on GitHub already, the original added the remote
-for it. Here the command ends with gh's error. Add the remote yourself with
-`git remote add origin`.
+When the repository exists on GitHub already, hub adds the remote for it, as
+the original did. A `--private` or `--public` on the line has to agree with
+what the repository is.
 
 Without NAME, the repository is named after the project when a remote
 points to GitHub, and after the directory otherwise. The original always took
@@ -189,10 +188,6 @@ The original deleted a local branch only when the default branch contained
 its commits, so branches merged by squash or rebase stayed forever. This hub
 also deletes a branch when GitHub merged its pull request and the pull
 request's last commit is the one the branch points to.
-
-The original also updated a branch without an upstream branch from the
-remote's branch of the same name. This hub leaves such a branch alone. Set
-the upstream branch once: `git branch -u origin/NAME`.
 
 `sync` starts from a remote on GitHub. In a repository without one, name the
 remote: `git sync origin`.
@@ -225,17 +220,6 @@ difference shows in two cases:
   count as pushed. Name the branch yourself:
   `git pull-request -h [OWNER:]NAME`, `git compare NAME`.
 
-### git aliases stay git's
-
-The original expanded your git aliases first, so `alias.co = checkout`
-reached hub. This hub passes an alias to git, which runs plain git. An alias
-for one of hub's own commands, such as `alias.ci = ci-status`, fails there.
-Write such an alias as a shell command:
-
-```sh
-git config --global alias.co '!hub checkout'
-```
-
 ### Smaller differences
 
 - With a file or directory here that is named like the repository,
@@ -258,6 +242,9 @@ git config --global alias.co '!hub checkout'
 - Tab completion offers hub's commands and the options of hub's own
   commands. It does not complete the pages of `browse`, such as `issues`,
   or the names of repositories and branches.
+- hub follows a git alias made of plain words, such as
+  `alias.co = checkout`. An alias with quotes in it runs plain git, where
+  the original followed it too.
 - `git version` prints hub's version first, then git's and gh's.
 - `git help` lists hub's commands. `git help -a` and `git` without a command
   do not.

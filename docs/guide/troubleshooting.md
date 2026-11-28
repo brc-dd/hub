@@ -104,15 +104,15 @@ In every case you can name the branch yourself:
 [Where a branch is pushed](./repositories#where-a-branch-is-pushed) lists the
 rules.
 
-### `gh prompts for the title and body, which needs a terminal`
+### `the editor for the message needs a terminal`
 
-You ran `pull-request` without a message somewhere gh cannot ask questions,
-such as a script. Give the message with `-m` or `-F`, or use `--no-edit` to
-take it from the first commit.
+You ran `pull-request` without a message somewhere no editor can open, such
+as a script. Give the message with `-m` or `-F`, or use `--no-edit` to take
+it from the first commit.
 
-When the message says that `GH_PROMPT_DISABLED` or gh's `prompt` setting
-turns the prompts off, you can also turn them on again: unset the variable,
-or run `gh config set prompt enabled`.
+When the message says that the editor is off, gh's prompts are turned off,
+and gh opens the editor only with them on. Unset `GH_PROMPT_DISABLED`, or
+run `gh config set prompt enabled`.
 
 ### `a pull request for branch ... already exists`
 

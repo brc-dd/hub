@@ -41,7 +41,9 @@ and `git version` adds the versions of hub and gh.
 
 **gh's commands**: `pr`, `issue`, `release`, `gist` and `api`. hub passes them
 to gh, so their options and output are gh's. `git pr list` is `gh pr list`
-for [the project](./repositories#the-project).
+for [the project](./repositories#the-project). Four subcommands that create
+or change something take the original hub's options instead: `issue create`,
+`issue update`, `release create` and `release edit`.
 
 [hub's manual](/reference/hub) lists every command by kind.
 
@@ -141,9 +143,9 @@ milliseconds.
   so they do not run in a bare repository.
 - A git alias with the same name as one of hub's commands, such as
   `alias.pr`, never runs. hub's command wins.
-- hub does not expand git aliases. `alias.co = checkout` runs plain
-  `git checkout`, so `git co PULL-REQUEST-URL` does not reach hub. Type the
-  command's own name, or make the alias a shell command:
+- hub follows a git alias of plain words, so with `alias.co = checkout`,
+  `git co PULL-REQUEST-URL` works. An alias with quotes in it, or one that
+  names another alias, runs plain git. Make such an alias a shell command:
   `git config --global alias.co '!hub checkout'`.
 - hub looks for remote-tracking branches where git puts them by default, at
   `refs/remotes/REMOTE/BRANCH`. With another fetch refspec, hub does not see

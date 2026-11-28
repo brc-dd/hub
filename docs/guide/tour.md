@@ -89,10 +89,11 @@ Then push the branch and open the pull request in one step:
 git pull-request -p
 ```
 
-`-p` pushes the branch to your fork first. gh then asks for the title and the
-body, and prints the pull request's URL.
+`-p` pushes the branch to your fork first. Then your editor opens with the
+commit message in it. The first line is the title and the rest is the body.
+Save and close, and hub prints the pull request's URL.
 
-To skip the questions, give the message yourself. Each `-m` is one paragraph.
+To skip the editor, give the message yourself. Each `-m` is one paragraph.
 The first paragraph is the title, and the rest is the body:
 
 ```sh
