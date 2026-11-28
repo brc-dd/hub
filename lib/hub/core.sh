@@ -658,7 +658,7 @@ hub::gh_project() { _hub_core_gh_project 0 "$@"; }
 hub::gh_api_project() { _hub_core_gh_project 1 "$@"; }
 
 _hub_core_gh_project() {
-  local api=$1 arg project host owner repo hostname=0 named=1
+  local api=$1 arg project host owner repo hostname=0 named=1 skip=0
   shift
   for arg; do
     case $arg in
@@ -668,7 +668,21 @@ _hub_core_gh_project() {
     esac
   done
   if ((api)); then
-    for arg; do [[ $arg != *'{branch}'* && $arg != *:branch* ]] || named=0; done
+    # gh fills its placeholders in the endpoint and in the values of -F, and nowhere else.
+    for arg; do
+      if ((skip)); then skip=0 && continue; fi
+      case $arg in
+        -f | --raw-field | -q | --jq | -t | --template | -H | --header | --input | -X | \
+          --method | --hostname | --cache | -p | --preview)
+          skip=1
+          continue
+          ;;
+        -F?*) arg=${arg#-F} ;;
+        --field=*) arg=${arg#--field=} ;;
+        -?*) continue ;;
+      esac
+      [[ $arg != *'{branch}'* && ! $arg =~ :branch($|[^A-Za-z0-9_]) ]] || named=0
+    done
   fi
   project=$(hub::project 2>/dev/null) || return 0
   read -r host owner repo <<<"$project"

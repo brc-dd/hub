@@ -42,6 +42,34 @@ load test_helper
   assert_output_equals 'gh api -X GET repos/:owner/:repo/commits -F sha=\{branch\}'
 }
 
+@test "hub api takes for gh's {branch} only what gh would fill in" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  local named='GH_REPO=github.com/mislav/dotfiles gh api'
+  # gh's older spelling of the placeholder.
+  run hub --noop api repos/:owner/:repo/branches/:branch
+  assert_output_equals 'gh api repos/:owner/:repo/branches/:branch'
+  run hub --noop api 'repos/{owner}/{repo}/commits' -Fsha='{branch}'
+  assert_output_equals 'gh api repos/\{owner\}/\{repo\}/commits -Fsha=\{branch\}'
+  run hub --noop api 'repos/{owner}/{repo}/commits' --field=sha=:branch
+  assert_output_equals 'gh api repos/\{owner\}/\{repo\}/commits --field=sha=:branch'
+  # :branches is not :branch, and gh fills nothing in a raw field or in a filter.
+  run hub --noop api 'repos/{owner}/{repo}/issues' -f 'title=Rename the :branches page'
+  assert_output_equals \
+    "$named repos/\\{owner\\}/\\{repo\\}/issues -f title=Rename\\ the\\ :branches\\ page"
+  run hub --noop api 'repos/{owner}/{repo}/pulls' --jq '.[] | {branch}'
+  assert_output_contains "$named repos/"
+  run hub --noop api 'repos/{owner}/{repo}/issues' -f 'body=see {branch}'
+  assert_output_contains "$named repos/"
+  # The other gh commands have no such placeholder: they always get the project.
+  run hub --noop pr list --search 'head:branch-of-mine'
+  assert_output_equals \
+    'GH_REPO=github.com/mislav/dotfiles gh pr list --search head:branch-of-mine'
+  run hub --noop issue list --search 'the {branch} placeholder'
+  assert_output_contains 'GH_REPO=github.com/mislav/dotfiles gh issue list'
+  run hub --noop release view 'v1:branch'
+  assert_output_contains 'GH_REPO=github.com/mislav/dotfiles gh release view'
+}
+
 @test "hub api sends the request to the project's host when that is not gh's default" {
   two_hosts
   make_repo app origin=https://ghe.example.com/team/app.git

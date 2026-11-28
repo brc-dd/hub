@@ -33,11 +33,12 @@
 #     that host: hub sets `GH_HOST` for gh, which would not take the host
 #     from the repository. For another host, use `--hostname` or `GH_HOST`.
 #
-#     With `{branch}` on the command line, hub does not name the project. gh
-#     fills in `{branch}` only while `GH_REPO` is not set. It then finds
-#     `{owner}` and `{repo}` itself: the repository from `gh repo
-#     set-default`, else the first of the remotes `upstream`, `github` and
-#     `origin`.
+#     With `{branch}` in ENDPOINT or in a value of `-F`, hub does not name
+#     the project: gh fills in `{branch}` only while `GH_REPO` is not set. gh
+#     then finds `{owner}` and `{repo}` as it does on its own. That is the
+#     repository from `gh repo set-default`, else the first of the remotes
+#     `upstream`, `github` and `origin`. On a terminal, in a clone that has a
+#     fork, gh stops until `gh repo set-default` has run.
 #
 #     What differs from the original hub:
 #
