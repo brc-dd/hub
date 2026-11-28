@@ -7,12 +7,14 @@
 #
 # DESCRIPTION
 #     Runs `gh api`. hub passes the command line and standard input to gh
-#     unchanged. The options and the output are gh's. See `gh api --help`.
+#     unchanged, and names the project to gh in `GH_REPO`. The options and
+#     the output are gh's. See `gh api --help`.
 #
-#     gh sends the request to the host that `--hostname` names, else to the
-#     one in `GH_HOST`, else to the one host it is logged in to, else to
-#     github.com. gh fills `{owner}`, `{repo}` and `{branch}` in ENDPOINT
-#     from the current repository.
+#     gh fills `{owner}` and `{repo}` in ENDPOINT from the project, and
+#     `{branch}` from the current branch. The request goes to the host that
+#     `--hostname` names, else to the one in `GH_HOST`, else to the project's
+#     host. Outside a project it goes to the one host gh is logged in to,
+#     else to github.com.
 #
 # EXAMPLES
 #     The tag of the latest release:
@@ -27,17 +29,13 @@
 #     `-h` or `--help` as the first argument prints this manual. Anywhere
 #     else, it prints gh's help.
 #
-#     On GitHub Enterprise, name the host with `--hostname` or `GH_HOST`. The
-#     `{owner}` and `{repo}` that gh fills in do not change the host.
+#     In a clone of a repository on GitHub Enterprise, the request goes to
+#     that host: hub sets `GH_HOST` for gh, which would not take the host
+#     from the repository. For another host, use `--hostname` or `GH_HOST`.
 #
 #     What differs from the original hub:
 #
 #         api                     requested /; gh needs an ENDPOINT
-#         api in a clone          used the repository's host; gh uses GH_HOST
-#                                 or its default host (--hostname HOST)
-#         {owner}, {repo}         came from the project: the first of
-#                                 upstream, github and origin; gh takes its
-#                                 default repository (gh repo set-default)
 #         {owner} in a query      filled in a GraphQL query only when it is
 #                                 the value of -F itself, not in -F
 #                                 query=@FILE nor after -f; pass a variable:
@@ -62,5 +60,6 @@
 
 hub_cmd_api() {
   case ${1-} in -h | --help) hub::usage ;; esac
+  hub::gh_project api "$@"
   hub::exec_gh api "$@"
 }

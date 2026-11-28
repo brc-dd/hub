@@ -40,7 +40,8 @@ manuals and nothing else. git does not have them, except `help` and
 and `git version` adds the versions of hub and gh.
 
 **gh's commands**: `pr`, `issue`, `release`, `gist` and `api`. hub passes them
-to gh, so their options and output are gh's. `git pr list` is `gh pr list`.
+to gh, so their options and output are gh's. `git pr list` is `gh pr list`
+for [the project](./repositories#the-project).
 
 [hub's manual](/reference/hub) lists every command by kind.
 

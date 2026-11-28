@@ -83,7 +83,7 @@ machine with neither a browser nor a clipboard tool, `-u` prints the URL.
 |---|---|
 | `GH_HOST` | [The default host](#the-default-host). |
 | `GITHUB_HOST` | The same, under the original hub's name. Read when `GH_HOST` is not set. |
-| `GH_REPO` | [The project](./repositories#the-project), as `[HOST/]OWNER/REPO` or a URL, instead of the one the remotes point to. |
+| `GH_REPO` | [The project](./repositories#the-project), as `[HOST/]OWNER/REPO` or a URL, instead of the one the remotes point to. gh reads it too: hub sets it for `pr`, `issue`, `release` and `api` when you have not. |
 | `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN` | gh's [token variables](#tokens). |
 | `GH_BROWSER`, `BROWSER` | [The browser](#browser-and-clipboard). |
 | `GH_PROMPT_DISABLED` | With it set, gh does not ask questions, so `pull-request` needs its message from `-m`, `-F` or `--no-edit`. |

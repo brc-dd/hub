@@ -6,24 +6,23 @@
 #     hub issue [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-ISSUE-ARGS...]
 #
 # DESCRIPTION
-#     Runs `gh issue` with your arguments. hub changes two things: `show`
-#     becomes gh's `view`, and without a subcommand hub runs `list`.
-#     Everything else is gh's: the subcommands, their options and the output.
-#     See `gh issue --help`.
+#     Runs `gh issue` with your arguments. hub changes three things. `show`
+#     becomes gh's `view`. Without a subcommand hub runs `list`. And gh works
+#     on the project: hub names it to gh in `GH_REPO`. Everything else is
+#     gh's: the subcommands, their options and the output. See `gh issue
+#     --help`.
 #
-#     gh works on the repository that `-R` names, else on the one in
-#     `GH_REPO`, else on the one it takes for this clone. That is the
-#     repository you chose with `gh repo set-default`. When the remotes hold
-#     a fork and its parent and you chose none, gh stops on a terminal and
-#     asks you to run that command once.
+#     For another repository, name it with `-R`, or set `GH_REPO` yourself.
+#     Outside a project hub adds nothing, and gh decides. hub-pr(1) says how
+#     this differs from gh on its own.
 #
 # EXAMPLES
-#     The open issues, or the latest closed ones:
+#     The project's open issues, or the latest closed ones:
 #
 #         $ hub issue
-#         > gh issue list
+#         > GH_REPO=github.com/rails/rails gh issue list
 #         $ hub issue -s closed -L 5
-#         > gh issue list -s closed -L 5
+#         > GH_REPO=github.com/rails/rails gh issue list -s closed -L 5
 #
 #     Read one issue of another repository:
 #
@@ -36,9 +35,6 @@
 #
 #     What differs from the original hub:
 #
-#         issue (the repository)     was the project: the first of upstream,
-#                                    github and origin; gh takes its own
-#                                    default, see above
 #         issue                      listed every open issue as "#N  TITLE";
 #                                    gh stops at 30 (-L N for more) and
 #                                    prints a table, or NUMBER, STATE, TITLE,
@@ -98,5 +94,6 @@
 
 hub_cmd_issue() {
   hub::gh_subcommand "$@" || hub::usage
+  hub::gh_project "${HUB_ARGS[@]}"
   hub::exec_gh issue "${HUB_ARGS[@]}"
 }

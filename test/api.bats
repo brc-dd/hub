@@ -20,13 +20,44 @@ load test_helper
     -f 'body=two words' -F n=1 -H '' repos/mislav/hub -- --paginate)"
 }
 
-@test "hub api adds no host or repository inside a repository" {
-  make_repo work origin=https://github.com/mislav/hub.git
+@test "hub api gives gh the project for its placeholders, and no host on gh's default host" {
+  make_repo work origin=https://github.com/mislav/hub.git \
+    upstream=https://github.com/github/hub.git
   stub_gh 'api *' ''
   PATH=$(recording_gh):$PATH run hub api 'repos/{owner}/{repo}'
   assert_success
   assert_equals "$(<"$HUB_TEST_TMP/args")" "$(printf '%s\n' api 'repos/{owner}/{repo}')"
-  assert_equals "$(<"$HUB_TEST_TMP/env")" 'GH_HOST=unset GH_REPO=unset'
+  assert_equals "$(<"$HUB_TEST_TMP/env")" 'GH_HOST=unset GH_REPO=github.com/github/hub'
+  run hub --noop api user
+  assert_output_equals 'GH_REPO=github.com/github/hub gh api user'
+  # gh api has no -R: a word spelled so does not turn the project off.
+  run hub --noop api -R user
+  assert_output_equals 'GH_REPO=github.com/github/hub gh api -R user'
+  GH_REPO=cli/cli run hub --noop api user
+  assert_output_equals 'gh api user'
+}
+
+@test "hub api sends the request to the project's host when that is not gh's default" {
+  two_hosts
+  make_repo app origin=https://ghe.example.com/team/app.git
+  stub_gh 'api *' ''
+  PATH=$(recording_gh):$PATH run hub api 'repos/{owner}/{repo}'
+  assert_success
+  assert_equals "$(<"$HUB_TEST_TMP/env")" \
+    'GH_HOST=ghe.example.com GH_REPO=ghe.example.com/team/app'
+  run hub --noop api user
+  assert_output_equals 'GH_REPO=ghe.example.com/team/app GH_HOST=ghe.example.com gh api user'
+  # The caller's host stays: --hostname, in either spelling, and GH_HOST.
+  run hub --noop api --hostname github.com user
+  assert_output_equals 'GH_REPO=ghe.example.com/team/app gh api --hostname github.com user'
+  run hub --noop api user --hostname=github.com
+  assert_output_equals 'GH_REPO=ghe.example.com/team/app gh api user --hostname=github.com'
+  GH_HOST=github.com run hub --noop api user
+  assert_output_equals 'GH_REPO=ghe.example.com/team/app gh api user'
+  # A project that the caller names in GH_REPO brings its host too.
+  cd "$HUB_TEST_TMP"
+  GH_REPO=ghe.example.com/team/app run hub --noop api user
+  assert_output_equals 'GH_HOST=ghe.example.com gh api user'
 }
 
 @test "hub api gives gh its standard input" {

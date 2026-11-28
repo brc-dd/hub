@@ -6,29 +6,27 @@
 #     hub pr [-R [HOST/]OWNER/REPO] [SUBCOMMAND] [GH-PR-ARGS...]
 #
 # DESCRIPTION
-#     Runs `gh pr` with your arguments. hub changes two things: `show` becomes
-#     gh's `view`, and without a subcommand hub runs `list`. Everything else
-#     is gh's: the subcommands, their options and the output. See `gh pr
+#     Runs `gh pr` with your arguments. hub changes three things. `show`
+#     becomes gh's `view`. Without a subcommand hub runs `list`. And gh works
+#     on the project: hub names it to gh in `GH_REPO`. Everything else is
+#     gh's: the subcommands, their options and the output. See `gh pr
 #     --help`.
 #
-#     gh works on the repository that `-R` names, else on the one in
-#     `GH_REPO`, else on the one it takes for this clone. That is the
-#     repository you chose with `gh repo set-default`. When the remotes hold
-#     a fork and its parent and you chose none, gh stops on a terminal and
-#     asks you to run that command once.
+#     For another repository, name it with `-R`, or set `GH_REPO` yourself.
+#     Outside a project hub adds nothing, and gh decides.
 #
 # EXAMPLES
-#     The open pull requests, or the latest closed ones:
+#     The project's open pull requests, or the latest closed ones:
 #
 #         $ hub pr
-#         > gh pr list
+#         > GH_REPO=github.com/rails/rails gh pr list
 #         $ hub pr -s closed -L 5
-#         > gh pr list -s closed -L 5
+#         > GH_REPO=github.com/rails/rails gh pr list -s closed -L 5
 #
 #     Check out a pull request by its number:
 #
 #         $ hub pr checkout 134
-#         > gh pr checkout 134
+#         > GH_REPO=github.com/rails/rails gh pr checkout 134
 #
 # NOTES
 #     `-h` or `--help` before the subcommand prints this manual. After the
@@ -37,12 +35,15 @@
 #     `hub pull-request` opens a pull request with the options of the
 #     original hub. `hub pr create` is gh's command.
 #
+#     The project is the repository of the first of the remotes `upstream`,
+#     `github` and `origin` that is on GitHub, as hub(1) describes. gh on its
+#     own takes the repository you chose with `gh repo set-default`, and
+#     stops on a terminal when a clone has a fork and you chose none. Through
+#     hub that choice is not asked for and not used.
+#
 #     What differs from the original hub:
 #
 #         pr                         printed the usage; hub now runs list
-#         pr (the repository)        was the project: the first of upstream,
-#                                    github and origin; gh takes its own
-#                                    default, see above
 #         pr list                    listed every pull request as "#N
 #                                    TITLE"; gh stops at 30 (-L N for more)
 #                                    and prints a table, or NUMBER, TITLE,
@@ -89,5 +90,6 @@
 
 hub_cmd_pr() {
   hub::gh_subcommand "$@" || hub::usage
+  hub::gh_project "${HUB_ARGS[@]}"
   hub::exec_gh pr "${HUB_ARGS[@]}"
 }

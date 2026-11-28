@@ -44,6 +44,11 @@ All notable changes to hub are documented here. The format follows
 - `create` keeps a remote that already points at the repository it is about
   to create, so `create` works after `init -g`. A remote of that name that
   points anywhere else is refused, as before.
+- `pr`, `issue`, `release` and `api` work on the project, as in hub 2.x: hub
+  names it to gh in `GH_REPO` unless you pass `-R` or set `GH_REPO`. Before,
+  gh chose the repository, and in a clone with a fork it stopped on a
+  terminal until `gh repo set-default` had run. `api` in a clone from another
+  host sends its request to that host.
 - Without a remote called `upstream`, `github` or `origin`, the project is
   the GitHub remote that was added first, not the first by name. A remote
   that `fork` or `fetch USER` adds later no longer becomes the project.

@@ -3,13 +3,13 @@
 
 load test_helper
 
-@test "hub issue without arguments runs gh issue list" {
+@test "hub issue without arguments runs gh issue list for the project" {
   make_repo work origin=https://github.com/mislav/hub.git
   stub_gh 'issue list' '#7  Crash on start  bug'
   run hub issue
   assert_success
   assert_output_equals '#7  Crash on start  bug'
-  assert_equals "$(gh_calls)" 'gh issue list'
+  assert_equals "$(gh_calls)" 'GH_REPO=github.com/mislav/hub gh issue list'
 }
 
 @test "hub issue with an option first inserts list before it" {
@@ -102,17 +102,29 @@ load test_helper
   assert_equals "$(<stdin)" 'It crashes on start.'
 }
 
-@test "hub issue adds no repository or host and keeps the user's GH_REPO and GH_HOST" {
-  make_repo work origin=https://github.com/mislav/hub.git
+@test "hub issue gives gh the project in GH_REPO, no host, and keeps the user's variables" {
+  make_repo work origin=https://github.com/mislav/hub.git \
+    upstream=https://github.com/github/hub.git
   stub_gh 'issue*' ''
   bin=$(recording_gh)
   PATH=$bin:$PATH run hub issue show 12
   assert_success
   assert_equals "$(<"$HUB_TEST_TMP/args")" "$(printf '%s\n' issue view 12)"
+  assert_equals "$(<"$HUB_TEST_TMP/env")" 'GH_HOST=unset GH_REPO=github.com/github/hub'
+  PATH=$bin:$PATH run hub issue -R cli/cli
+  assert_success
   assert_equals "$(<"$HUB_TEST_TMP/env")" 'GH_HOST=unset GH_REPO=unset'
   GH_REPO=cli/cli GH_HOST=ghe.example.com PATH=$bin:$PATH run hub issue
   assert_success
   assert_equals "$(<"$HUB_TEST_TMP/env")" 'GH_HOST=ghe.example.com GH_REPO=cli/cli'
+}
+
+@test "hub issue names a project on another host with its host" {
+  two_hosts
+  make_repo app origin=https://ghe.example.com/team/app.git
+  run hub --noop issue -s closed
+  assert_success
+  assert_output_equals 'GH_REPO=ghe.example.com/team/app gh issue list -s closed'
 }
 
 @test "hub issue passes hub 2.x's GITHUB_HOST to gh as GH_HOST unless GH_HOST is set" {

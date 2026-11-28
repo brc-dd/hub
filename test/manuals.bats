@@ -262,7 +262,8 @@ feature() {
 }
 
 @test "the gh commands and help run the commands their manuals show" {
-  dotfiles
+  serve_github rails/rails
+  clone_served rails/rails
   assert_examples gist
   assert_examples issue
   assert_examples pr

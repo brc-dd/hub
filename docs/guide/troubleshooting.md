@@ -61,6 +61,13 @@ None of the repository's remotes points to a host gh is logged in to. Check
 `git remote -v`. For a GitHub Enterprise host, log in to it once with
 `gh auth login -h HOST`. To name the project yourself, set `GH_REPO`.
 
+### `please run gh repo set-default`
+
+This message is gh's, and you see it when you run `gh` yourself in a clone
+that has a fork and its parent among the remotes. gh wants to know which of
+the two to work on. Through hub you do not need it: `git pr`, `git issue`
+and `git release` work on [the project](./repositories#the-project).
+
 ### `GH_REPO must be OWNER/REPO, HOST/OWNER/REPO or a repository URL`
 
 `GH_REPO` is set to something else. Run `echo $GH_REPO` to see the value, and

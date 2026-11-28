@@ -84,9 +84,10 @@ repository. To get your repository from GitHub then, write `LOGIN/dotfiles`.
 
 ## The project
 
-The project is the repository on GitHub that pull requests go to and that
-`browse` opens. hub finds it through the remotes. It is the repository that
-the first of these remotes points to:
+The project is the repository on GitHub that pull requests go to, that
+`browse` opens, and that `git pr`, `git issue` and `git release` work on.
+hub finds it through the remotes. It is the repository that the first of
+these remotes points to:
 
 1. `upstream`
 2. `github`
@@ -95,6 +96,10 @@ the first of these remotes points to:
 
 So in a clone of your fork that also has an `upstream` remote, the project is
 the repository `upstream` points to, not your fork.
+
+gh has a rule of its own for this, `gh repo set-default`. hub does not use
+it. When hub runs gh, it names the project to gh. When you run `gh` yourself,
+gh's rule applies.
 
 To work on another repository for one command, name it with `GH_REPO`:
 

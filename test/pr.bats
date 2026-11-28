@@ -3,12 +3,54 @@
 
 load test_helper
 
-@test "hub pr without arguments runs gh pr list" {
+@test "hub pr without arguments runs gh pr list for the project" {
   make_repo work origin=https://github.com/mislav/hub.git
   stub_gh 'pr list' '#12  Fix the docs  fix-docs'
   run hub pr
   assert_success
   assert_output_equals '#12  Fix the docs  fix-docs'
+  assert_equals "$(gh_calls)" 'GH_REPO=github.com/mislav/hub gh pr list'
+}
+
+@test "hub pr names the project to gh, which is upstream's repository in a fork's clone" {
+  make_repo work origin=git@github.com:mislav/hub.git \
+    upstream=https://github.com/github/hub.git
+  stub_gh 'pr *' ''
+  run hub pr show
+  assert_success
+  assert_equals "$(gh_calls)" 'GH_REPO=github.com/github/hub gh pr view'
+  run hub --noop pr checkout 12
+  assert_success
+  assert_output_equals 'GH_REPO=github.com/github/hub gh pr checkout 12'
+}
+
+@test "hub pr leaves the repository to -R, --repo and GH_REPO when the line or caller has one" {
+  make_repo work origin=https://github.com/mislav/hub.git
+  stub_gh 'pr *' ''
+  run hub pr -R cli/cli show 12
+  assert_success
+  run hub pr list --repo cli/cli
+  assert_success
+  run hub pr list --repo=cli/cli -L 5
+  assert_success
+  run hub pr view -Rcli/cli 12
+  assert_success
+  assert_equals "$(gh_calls)" 'gh pr -R cli/cli view 12
+gh pr list --repo cli/cli
+gh pr list --repo=cli/cli -L 5
+gh pr view -Rcli/cli 12'
+  # After --, a word spelled -R is no option.
+  run hub --noop pr list -- -R
+  assert_output_equals 'GH_REPO=github.com/mislav/hub gh pr list -- -R'
+  GH_REPO=cli/cli run hub --noop pr
+  assert_output_equals 'gh pr list'
+}
+
+@test "hub pr without a project adds nothing: gh decides, and says what it misses" {
+  make_repo work origin=https://example.com/mislav/hub.git
+  stub_gh 'pr *' ''
+  run hub pr
+  assert_success
   assert_equals "$(gh_calls)" 'gh pr list'
 }
 
@@ -84,7 +126,7 @@ load test_helper
   assert_equals "$(<args)" "$(printf '%s\n' pr create --title 'two words' --body '' -l 'a,b c')"
 }
 
-@test "hub pr adds no repository or host and keeps the user's GH_REPO" {
+@test "hub pr keeps the user's GH_REPO" {
   make_repo work origin=https://github.com/mislav/hub.git
   stub_gh 'pr *' ''
   GH_REPO=cli/cli run hub pr show 12

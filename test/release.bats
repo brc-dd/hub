@@ -3,13 +3,13 @@
 
 load test_helper
 
-@test "hub release without arguments runs gh release list" {
+@test "hub release without arguments runs gh release list for the project" {
   make_repo work origin=https://github.com/mislav/hub.git
   stub_gh 'release list' 'v2.14.2  Latest  v2.14.2  2021-03-05'
   run hub release
   assert_success
   assert_output_equals 'v2.14.2  Latest  v2.14.2  2021-03-05'
-  assert_equals "$(gh_calls)" 'gh release list'
+  assert_equals "$(gh_calls)" 'GH_REPO=github.com/mislav/hub gh release list'
 }
 
 @test "hub release with an option first inserts list before it" {
@@ -107,12 +107,19 @@ load test_helper
   assert_equals "$(<stdin)" 'The notes'
 }
 
-@test "hub release adds no repository or host and keeps the user's GH_REPO" {
-  make_repo work origin=https://github.com/mislav/hub.git
+@test "hub release names the project to gh, and leaves -R and the user's GH_REPO alone" {
+  make_repo work origin=https://github.com/mislav/hub.git \
+    upstream=https://github.com/github/hub.git
   stub_gh 'release *' ''
+  run hub release show v2.0.0
+  assert_success
+  run hub release -R cli/cli show v2.0.0
+  assert_success
   GH_REPO=cli/cli run hub release show v2.0.0
   assert_success
-  assert_equals "$(gh_calls)" 'GH_REPO=cli/cli gh release view v2.0.0'
+  assert_equals "$(gh_calls)" 'GH_REPO=github.com/github/hub gh release view v2.0.0
+gh release -R cli/cli view v2.0.0
+GH_REPO=cli/cli gh release view v2.0.0'
 }
 
 @test "hub release runs outside a repository" {

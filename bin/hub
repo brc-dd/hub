@@ -88,8 +88,9 @@
 #         the one host gh is logged in to, when there is exactly one
 #         github.com
 #
-#     The project is the repository on GitHub that pull requests go to. It is
-#     the repository of the first of these remotes that is on GitHub:
+#     The project is the repository on GitHub that pull requests go to, and
+#     that gh's commands work on. It is the repository of the first of these
+#     remotes that is on GitHub:
 #
 #         upstream
 #         github

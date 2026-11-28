@@ -102,12 +102,10 @@ git pr show 42               # gh pr view 42
 git release show v1.0        # gh release view v1.0
 ```
 
-gh also chooses the repository they work on. The original took the project:
-`upstream`, then `github`, then `origin`. gh takes the repository you chose
-with `gh repo set-default`. In a clone that has a fork and its parent among
-the remotes, gh stops on a terminal until you have run that command once.
-`-R OWNER/REPO` names a repository for one command. hub's own commands, such
-as `pull-request` and `browse`, still go by the project.
+They work on the project, as before: `upstream`, then `github`, then
+`origin`. hub names it to gh, so gh's own choice of a repository, the one
+from `gh repo set-default`, is not asked for and not used. `-R OWNER/REPO`
+names another repository for one command.
 
 Their options and output are gh's. Some options you remember are spelled
 differently. The `--format` placeholders are gone, and gh's `--json` and

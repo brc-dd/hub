@@ -4,7 +4,7 @@
 # Sourced by bin/hub with HUB_ROOT, HUB_LIB and HUB_COMMAND set. A helper prints its answer on
 # stdout and returns non-zero when it has none, unless its contract says it sets a HUB_* global.
 
-HUB_ARGS=() HUB_OPERANDS=() HUB_OPTIONS=() HUB_FLAGS='' HUB_REST='' HUB_FLAG=''
+HUB_ARGS=() HUB_OPERANDS=() HUB_OPTIONS=() HUB_FLAGS='' HUB_REST='' HUB_FLAG='' HUB_GH_ENV=()
 declare -gA HUB_URL=()
 # gh reads GH_HOST; hub 2.x users have GITHUB_HOST.
 if [[ -z ${GH_HOST-} && -n ${GITHUB_HOST-} ]]; then export GH_HOST=$GITHUB_HOST; fi
@@ -78,9 +78,10 @@ hub::exec_git() {
 }
 
 # hub::exec_gh ARGS... : hand the process over to gh; under --noop print the line and exit 0.
+# The line starts with what hub::gh_project added to gh's environment.
 hub::exec_gh() {
   hub::require_gh
-  [[ ${HUB_NOOP-} != 1 ]] || { hub::quote gh "$@" && exit 0; }
+  [[ ${HUB_NOOP-} != 1 ]] || { hub::quote "${HUB_GH_ENV[@]}" gh "$@" && exit 0; }
   exec gh "$@"
 }
 
@@ -640,6 +641,33 @@ _hub_core_unread() {
   [[ -z ${HUB_FLAG-} ]] || hub::die "cannot read $(hub::shown "$word") next to $HUB_FLAG" \
     '(write each option apart and in full)'
   hub::exec_git "$HUB_COMMAND" "$@"
+}
+
+# hub::gh_project [api] ARGS... : name the project to gh, in GH_REPO, for a gh command that works
+# on a repository. Left alone, gh takes its own default (gh repo set-default) and, without one,
+# stops on a terminal in a clone that has a fork. What the caller chose stays: a GH_REPO, or
+# a -R in ARGS. Without a project gh is on its own. For api, gh also gets the project's host
+# in GH_HOST when that is not its default: gh api does not take the host from the repository.
+hub::gh_project() {
+  local api=0 arg project host owner repo hostname=0
+  if [[ ${1-} == api ]]; then api=1 && shift; fi
+  for arg; do
+    case $arg in
+      --) break ;;
+      -R | --repo | -R?* | --repo=*) ((api)) || return 0 ;;
+      --hostname | --hostname=*) hostname=1 ;;
+    esac
+  done
+  project=$(hub::project 2>/dev/null) || return 0
+  read -r host owner repo <<<"$project"
+  if [[ -z ${GH_REPO-} ]]; then
+    export GH_REPO=$host/$owner/$repo
+    HUB_GH_ENV+=("GH_REPO=$GH_REPO")
+  fi
+  if ((api && ! hostname)) && [[ -z ${GH_HOST-} && $host != "$(hub::host 2>/dev/null)" ]]; then
+    export GH_HOST=$host
+    HUB_GH_ENV+=("GH_HOST=$host")
+  fi
 }
 
 # hub::gh_subcommand ARGS... : sets HUB_ARGS to ARGS with show as view, list for no subcommand.
