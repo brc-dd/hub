@@ -154,9 +154,9 @@
 #         `release create` need their message from an option.
 #
 #     GIT_EDITOR, VISUAL, EDITOR
-#         The editor for the message of `pull-request` and `issue create`, by
-#         git's rules: `GIT_EDITOR`, git's `core.editor`, `VISUAL`, then
-#         `EDITOR`.
+#         The editor that `pull-request`, `issue create` and `release create`
+#         open, by git's rules: `GIT_EDITOR`, git's `core.editor`, `VISUAL`,
+#         then `EDITOR`.
 #
 # SETTINGS OF GH
 #     git_protocol

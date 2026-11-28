@@ -129,6 +129,14 @@ already, pointing somewhere else. Pick another name with `--remote-name`.
 A remote that points at the fork, or at the repository `create` is about to
 make, is kept. So `git create` works after `git init -g`.
 
+### `OWNER/REPO exists already and is public`
+
+`create` found a repository of that name on GitHub. It adds the remote for
+an existing repository only when the repository is what it would have
+created, and a new one is private unless you say otherwise. Pass `--public`
+to take the existing repository, or give another name:
+`git create OTHER-NAME`.
+
 ### `USER is not a remote, and HOST/USER/REPO does not exist`
 
 `git fetch USER` looked for USER's copy of the project and found none. Check

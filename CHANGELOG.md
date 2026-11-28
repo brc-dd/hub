@@ -64,8 +64,10 @@ All notable changes to hub are documented here. The format follows
 - `release create` without `-m`, `-F` or one of gh's options for the notes
   stops where gh cannot ask, as in a script. Before, gh published a release
   with no title and no notes there.
-- `create` adds the remote for a repository that exists on GitHub already,
-  as hub 2.x did, instead of ending with gh's error.
+- `create` adds the remote for a repository that exists on GitHub already
+  and fetches it, as hub 2.x did, instead of ending with gh's error. The
+  repository must be what `create` would have made: for a public one, pass
+  `--public`.
 - `sync` fast-forwards a branch without an upstream branch from the remote's
   branch of the same name, as hub 2.x did, and warns when such a branch has
   commits of its own.
@@ -73,7 +75,8 @@ All notable changes to hub are documented here. The format follows
   names it to gh in `GH_REPO` unless you pass `-R` or set `GH_REPO`. Before,
   gh chose the repository, and in a clone with a fork it stopped on a
   terminal until `gh repo set-default` had run. `api` in a clone from another
-  host sends its request to that host.
+  host sends its request to that host. A request with `{branch}` in it is
+  left to gh, which fills that in only when it finds the repository itself.
 - Without a remote called `upstream`, `github` or `origin`, the project is
   the GitHub remote that was added first, not the first by name. A remote
   that `fork` or `fetch USER` adds later no longer becomes the project.
@@ -103,8 +106,9 @@ All notable changes to hub are documented here. The format follows
 - `fork` and `create` refuse a remote name that git cannot add next to an
   existing one, such as `origin/fork` next to `origin`, before anything is
   made on GitHub.
-- `merge` of a pull request whose fork was deleted no longer writes a merge
-  message with an empty owner. It stops and asks for a message with `-m`.
+- `merge` of a pull request from an account that is gone no longer writes a
+  merge message with an empty owner. It stops and asks for a message with
+  `-m`.
 - `clone` leaves a name that git rewrites through `url.BASE.insteadOf` to
   git, as `fetch`, `push` and `remote` do.
 - `pull-request` without a message says what turns gh's prompts off

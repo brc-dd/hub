@@ -180,9 +180,11 @@ somewhere else, hub stops before it creates anything, and you pass
 `--remote-name NAME`. The original created the repository anyway and printed
 a warning.
 
-When the repository exists on GitHub already, hub adds the remote for it, as
-the original did, but does not fetch from it. A `--private` or `--public` on
-the command line has to agree with what the repository is.
+When the repository exists on GitHub already, hub adds the remote for it and
+fetches it, as the original did. The repository has to be what `create`
+would have made: private, unless you pass `--public`. For an existing public
+repository hub stops and asks for `--public`, so that `--push` does not
+publish a branch by accident.
 
 Without NAME, the repository is named after the project when a remote
 points to GitHub, and after the directory otherwise. The original always took

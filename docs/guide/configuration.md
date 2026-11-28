@@ -89,9 +89,9 @@ machine with neither a browser nor a clipboard tool, `-u` prints the URL.
 | `GH_PROMPT_DISABLED` | With it set, gh asks no questions and opens no editor, so `pull-request`, `issue create` and `release create` need their message from `-m` or `-F`. `pull-request` also takes `--no-edit`. |
 
 Everything else that gh reads from the environment applies to the commands
-hub passes to it. `GH_EDITOR` is the exception for `pull-request` and
-`issue create`: they open the editor git uses, and do not read gh's `editor`
-setting either.
+hub passes to it. `GH_EDITOR` is the exception for `pull-request`,
+`issue create` and `release create`: they open the editor git uses, and do
+not read gh's `editor` setting either.
 
 ## gh settings
 
@@ -113,7 +113,7 @@ for one command.
 |---|---|---|
 | `branch.NAME.pushRemote`, `remote.pushDefault` | `pull-request`, `compare`, `browse` | The remote a branch is pushed to. See [where a branch is pushed](./repositories#where-a-branch-is-pushed). |
 | `branch.NAME.gh-merge-base` | `pull-request` | gh's setting for the base branch of the branch's pull request. gh reads it from version 2.64 on. |
-| `core.editor` | `pull-request`, `issue create` | The editor for the message, after the variable `GIT_EDITOR` and before `VISUAL` and `EDITOR`, as in git. |
+| `core.editor` | `pull-request`, `issue create`, `release create` | The editor for the message, after the variable `GIT_EDITOR` and before `VISUAL` and `EDITOR`, as in git. |
 | `alias.NAME` | every command | A git alias of plain words, such as `alias.co = checkout`, works for hub's commands too. |
 
 The settings of the original hub, such as `hub.protocol`, are gone.
