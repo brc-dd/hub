@@ -83,6 +83,76 @@ bounded() {
   assert_output_contains "git: '../core' is not a git command"
 }
 
+# logging_git : the directory of a git that logs its arguments to $HUB_TEST_TMP/git.log and
+# runs the real one.
+logging_git() {
+  local dir=$HUB_TEST_TMP/logging real
+  real=$(command -v git) && mkdir -p "$dir" || return 1
+  printf '%s\n' '#!/bin/sh' 'echo "$*" >>"$HUB_TEST_TMP/git.log"' "exec '$real' \"\$@\"" \
+    >"$dir/git"
+  chmod +x "$dir/git" && printf '%s\n' "$dir"
+}
+
+@test "a git alias of plain words that names a hub command is followed, with its arguments" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  git config alias.co checkout
+  git config alias.prd 'pull-request -d'
+  git config alias.ci ci-status
+  run hub --noop co https://github.com/rails/rails/pull/42
+  assert_success
+  assert_output_equals 'gh pr checkout https://github.com/rails/rails/pull/42'
+  run hub --noop co main
+  assert_output_equals 'git checkout main'
+  run hub --noop prd -h topic -m 'A title'
+  assert_success
+  assert_output_contains '--head topic --title A\ title --body '"''"' --draft'
+  run hub ci --help
+  assert_success
+  assert_manual ci-status
+  # An alias given for one command line counts too, as it does for git.
+  run hub -c alias.b=browse --noop b -u
+  assert_output_equals 'https://github.com/mislav/dotfiles'
+}
+
+@test "any other git alias is git's: plain git, quotes, a shell command, an alias of an alias" {
+  make_repo dotfiles origin=https://github.com/mislav/dotfiles.git
+  git config alias.lg 'log --oneline'
+  git config alias.quoted "checkout 'a b'"
+  git config alias.sh '!echo from the shell'
+  git config alias.two co
+  git config alias.co checkout
+  local word
+  for word in lg quoted sh two nosuch; do
+    run hub --noop "$word" -x
+    assert_success
+    assert_output_equals "git $word -x"
+  done
+  run hub sh
+  assert_success
+  assert_output_equals 'from the shell'
+  # hub's own command wins over an alias of its name, as before.
+  git config alias.browse '!echo not this'
+  run hub --noop browse -u
+  assert_output_equals 'https://github.com/mislav/dotfiles'
+}
+
+@test "hub asks git about an alias only for a word that is neither hub's nor a git command" {
+  make_repo dotfiles
+  git config alias.co checkout
+  local bin
+  bin=$(logging_git)
+  PATH=$bin:$PATH run hub status -sb
+  assert_success
+  PATH=$bin:$PATH run hub --noop commit -m x
+  PATH=$bin:$PATH run hub --noop checkout main
+  run cat "$HUB_TEST_TMP/git.log"
+  assert_output_lacks 'config --get alias'
+  PATH=$bin:$PATH run hub --noop co main
+  assert_output_equals 'git checkout main'
+  run grep -c 'config --get alias.co' "$HUB_TEST_TMP/git.log"
+  assert_output_equals 1
+}
+
 @test "global options reach a plain git command in order" {
   make_repo r
   cd ..

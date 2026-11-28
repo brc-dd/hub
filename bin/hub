@@ -22,6 +22,11 @@
 #     to git as you typed it. When hub cannot be sure what a command line
 #     means, it does the same, or stops with a message. It never guesses.
 #
+#     A git alias of plain words works for hub's commands too. With `git
+#     config alias.co checkout`, `hub co PULL-REQUEST-URL` checks the pull
+#     request out. An alias with quotes or a `!` in it, or one that names
+#     another alias, is git's to run.
+#
 #     hub needs bash 5, git 2.30 and gh 2.55, or newer versions. With an older
 #     bash, hub still passes git's commands to git, but it refuses its own
 #     commands and the git commands that it extends.
@@ -280,6 +285,31 @@ case ${hub_word-} in
   --help | -h) hub_name=help ;;
   *) hub_name=${hub_word-} ;;
 esac
+
+# A git alias for a command of hub's, such as alias.co = checkout, is followed, as the original
+# hub did. hub asks git about a word only when it is neither hub's nor on this list of git's own
+# commands, so git status costs no lookup; a command missing from the list works the same, one
+# lookup later. Only an alias of plain words is followed: one with quotes, a ! or another alias
+# in it is git's to read.
+hub_git_commands=' add annotate archive bisect blame branch bundle cat-file check-ignore cherry
+ clean commit config describe diff diff-tree difftool for-each-ref format-patch fsck gc grep gui
+ log ls-files ls-remote ls-tree maintenance merge-base mergetool mv notes pull range-diff rebase
+ reflog repack replace reset restore revert rev-list rev-parse rm shortlog show show-branch
+ show-ref sparse-checkout stash status switch symbolic-ref tag update-index update-ref var
+ whatchanged worktree '
+hub_plain='^[A-Za-z0-9][A-Za-z0-9_./:=,@+% -]*$'
+if [[ $hub_name =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ && ! -f $HUB_LIB/cmd/$hub_name.sh ]] \
+  && [[ ${hub_git_commands//$'\n'/ } != *" $hub_name "* ]]; then
+  hub_refuse_git_is_hub
+  hub_alias=$(git "${hub_globals[@]}" config --get "alias.$hub_name" 2>/dev/null) || hub_alias=''
+  if [[ $hub_alias =~ $hub_plain ]]; then
+    read -r -a hub_words <<<"$hub_alias"
+    if [[ ${hub_words[0]} =~ ^[a-z][a-z0-9-]*$ && -f $HUB_LIB/cmd/${hub_words[0]}.sh ]]; then
+      hub_name=${hub_words[0]}
+      set -- "${hub_words[@]:1}" "$@"
+    fi
+  fi
+fi
 
 # git --bare -C DIR init makes the repository where --bare was read, not in DIR, unless the git
 # directory is named: hub cannot move that --bare behind the command, so the line is git's.
