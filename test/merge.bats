@@ -318,6 +318,22 @@ assert_untouched() {
   assert_equals "$(git rev-parse --verify --quiet FETCH_HEAD)" ''
 }
 
+@test "hub merge needs a message of yours when the pull request's fork is gone" {
+  setup_pull
+  # What the lookup prints without an owner: an empty first line, then the title.
+  stub_gh "pr view $url* --json number,title,headRepositoryOwner,headRefName --jq *" \
+    '\nFix the build'
+  run hub merge "$url"
+  assert_status 1
+  local gone="the pull request's fork is gone, so the merge message cannot name it"
+  assert_output_equals "hub merge: $gone (give a message with -m)"
+  assert_equals "$(git rev-parse HEAD)" "$base"
+  run hub merge -m 'Merge the build fix' "$url"
+  assert_success
+  assert_equals "$(git rev-parse HEAD^2)" "$pull"
+  assert_equals "$(git log -1 --format=%B)" 'Merge the build fix'
+}
+
 @test "hub merge relays gh's exit status" {
   setup_pull
   stub_gh 'pr view *' '' 4

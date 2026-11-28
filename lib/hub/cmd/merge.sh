@@ -38,6 +38,9 @@
 #     hub merges one pull request at a time. Any other argument that is not
 #     an option is an error.
 #
+#     When the pull request's fork was deleted, hub cannot write the message,
+#     which names the fork's owner. Give a message of your own with `-m`.
+#
 #     hub passes the command line to git unchanged when it has `--abort`,
 #     `--quit` or `--continue`. It does the same for a URL that names only
 #     some of the pull request's changes (`.../pull/N/commits/SHA`,
@@ -87,11 +90,19 @@ hub_cmd_merge() {
   fi
   hub::require_repo
   hub::require_gh
+  # A deleted fork has no owner: the first line is empty then.
+  # shellcheck disable=SC2016  # $owner is jq's variable
   out=$(gh pr view "${args[url]}" --json number,title,headRepositoryOwner,headRefName --jq \
-    '"Merge pull request #\(.number) from \(.headRepositoryOwner.login)/\(.headRefName)", .title') \
+    '(.headRepositoryOwner.login // "") as $owner | (if $owner == "" then "" else
+      "Merge pull request #\(.number) from \($owner)/\(.headRefName)" end), .title') \
     || exit
   ((squash || ff)) || opts+=(--no-ff)
-  ((squash || message)) || opts+=(-m "${out%%$'\n'*}" -m "${out#*$'\n'}")
+  if ((! (squash || message))); then
+    [[ -n ${out%%$'\n'*} ]] \
+      || hub::die "the pull request's fork is gone, so the merge message cannot name it" \
+        '(give a message with -m)'
+    opts+=(-m "${out%%$'\n'*}" -m "${out#*$'\n'}")
+  fi
   hub::parse_github_url "${args[url]}"
   # gh reads the number in decimal (pull/012 is #12); the ref must name that pull request too.
   number=$((10#${HUB_URL[number]}))

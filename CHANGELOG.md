@@ -73,6 +73,8 @@ All notable changes to hub are documented here. The format follows
 - `fork` and `create` refuse a remote name that git cannot add next to an
   existing one, such as `origin/fork` next to `origin`, before anything is
   made on GitHub.
+- `merge` of a pull request whose fork was deleted no longer writes a merge
+  message with an empty owner. It stops and asks for a message with `-m`.
 - `clone` leaves a name that git rewrites through `url.BASE.insteadOf` to
   git, as `fetch`, `push` and `remote` do.
 - `pull-request` without a message says what turns gh's prompts off
