@@ -196,16 +196,14 @@ hub_cmd_pull_request() {
     || hub::die '-p pushes the current branch (push the head yourself, and name it with -h)'
   ((! have_file)) || [[ -n $file ]] || hub::usage_error '-F needs a file name'
 
-  if ((have_file)); then
-    text=$(cat -- "$file") || hub::die "cannot read the message from $(hub::shown "$file")"
-  else
-    text=$(printf '%s\n\n' "${messages[@]}")
-  fi
   if ((have_file || ${#messages[@]})); then
-    text=$(hub::split_message "$text")
+    text=$(hub::message "$file" "${messages[@]}") || exit
     title=${text%%$'\n'*} body=''
     [[ $text != *$'\n'* ]] || body=${text#*$'\n'}
-    [[ -n $title || $edit == 1 ]] || hub::die 'the title is empty (give it with -m or -F)'
+    # -e takes a message that is empty, but not a body without a title: the editor would open
+    # without it.
+    [[ -n $title || ($edit == 1 && -z $body) ]] \
+      || hub::die 'the title is empty (give it with -m or -F)'
     [[ -z $title ]] || create+=(--title "$title" --body "$body")
   fi
   hub::require_gh
@@ -213,13 +211,14 @@ hub_cmd_pull_request() {
   # prompt, as gh decides: a terminal, and its prompts not turned off.
   if ((edit || ! (have_file || ${#messages[@]} || no_edit))); then
     if hub::no_prompt; then
-      ((! edit)) \
+      ((! edit || ${#create[@]} == 0)) \
         || hub::die "-e opens the editor, which $HUB_WHY (drop -e to send the message as it is)"
       hub::die "the editor for the message $HUB_WHY (give the message with -m or -F)"
     fi
-    hub::use_git_editor
     create+=(--editor)
   fi
+  # Also where gh opens the editor on its own, as its prefer_editor_prompt setting has it do.
+  hub::use_git_editor
   ((! no_edit)) || create+=(--fill-first)
   ((! draft)) || create+=(--draft)
   create+=("${reviewers[@]}" "${assignees[@]}" ${milestone:+--milestone "$milestone"})

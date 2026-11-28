@@ -1369,3 +1369,34 @@ https://github.com/o/r/actions'
   run ls browser.log clipboard
   assert_failure
 }
+
+@test "message gives the title, then the body, of -m paragraphs or of a file" {
+  run hub::message '' 'Fix the  bug' 'It was broken.' $'Second paragraph\nof the body.'
+  assert_success
+  assert_output_equals $'Fix the  bug\nIt was broken.\n\nSecond paragraph\nof the body.'
+  run hub::message '' 'Only a title'
+  assert_output_equals 'Only a title'
+  # The first paragraph of a file is the title, as one line; blank lines around the body go.
+  printf '\n  A title\n  on two lines\n\n\nThe body.\n\n  Indented.\n\n\n' >message.md
+  run hub::message message.md 'not read'
+  assert_output_equals $'A title on two lines\nThe body.\n\n  Indented.'
+  run hub::message - <<<$'From\r\nstandard input\r\n\r\nBody\r\n'
+  assert_output_equals $'From standard input\nBody'
+  run hub::message missing.md
+  assert_status 1
+  assert_line_equals 1 'hub test: cannot read the message from missing.md'
+}
+
+@test "message keeps an empty first paragraph as an empty title" {
+  # As in the original hub: the paragraph after it does not become the title.
+  run hub::message '' '' 'Steps to reproduce' 'It crashes.'
+  assert_success
+  assert_output_equals $'\nSteps to reproduce\n\nIt crashes.'
+  run hub::message '' $' \t' 'Only notes'
+  assert_output_equals $'\nOnly notes'
+  run hub::message '' ''
+  assert_success
+  assert_output_equals ''
+  run hub::message '' '-' 'A dash is a title'
+  assert_output_equals $'-\nA dash is a title'
+}

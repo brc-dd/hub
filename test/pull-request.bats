@@ -357,6 +357,13 @@ stub_pulls() {
   git config branch.feature.pushRemote origin
   run hub --noop pull-request -h other -m 'Fix the bug'
   assert_output_equals "gh $OCTOCAT --head other --title Fix\\ the\\ bug --body ''"
+  # A repository on another host is no place for the project's pull request either.
+  two_hosts
+  git remote add ghe https://ghe.example.com/mislav/dotfiles.git
+  git config branch.feature.pushRemote ghe
+  run hub --noop pull-request -h other -m 'Fix the bug'
+  assert_success
+  assert_output_equals "gh $OCTOCAT --head other --title Fix\\ the\\ bug --body ''"
 }
 
 @test "hub pull-request -h works under GH_REPO outside a repository" {
@@ -532,6 +539,11 @@ stub_pulls() {
   run hub pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
   assert_output_equals "$expected"
+  # Without a message there is none to send as it is: hub asks for one.
+  local asks='hub pull-request: the editor for the message needs a terminal'
+  run hub pull-request -p -e </dev/null
+  assert_status 1
+  assert_output_equals "$asks (give the message with -m or -F)"
   # In a terminal the reason is the variable the tests set.
   run in_terminal "$HUB_BIN" pull-request -p -e -m 'Fix the bug' </dev/null
   assert_status 1
@@ -556,6 +568,13 @@ stub_pulls() {
 @test "hub pull-request refuses an empty title and an unreadable file before pushing" {
   feature_repo
   run hub pull-request -p -m ''
+  assert_status 1
+  assert_output_equals 'hub pull-request: the title is empty (give it with -m or -F)'
+  # An empty first -m is an empty title, as in the original hub: the next one is not the title.
+  run hub pull-request -p -m '' -m 'It was broken.'
+  assert_status 1
+  assert_output_equals 'hub pull-request: the title is empty (give it with -m or -F)'
+  run hub pull-request -p -e -m ' ' -m 'It was broken.'
   assert_status 1
   assert_output_equals 'hub pull-request: the title is empty (give it with -m or -F)'
   run hub pull-request -p -F missing.txt

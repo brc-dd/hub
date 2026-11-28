@@ -61,7 +61,7 @@
 #     -c, --copy
 #         Copy the new issue's URL to the clipboard.
 #
-#     `update` takes these options, and no others:
+#     `update` takes these options:
 #
 #     -m, --message MESSAGE
 #         A paragraph of the new message. The message replaces the title and
@@ -110,7 +110,7 @@
 #
 #         $ hub issue update 1234 -s closed -l bug,wontfix
 #         > gh api --hostname github.com --method PATCH \
-#             repos/rails/rails/issues/1234 --silent -f 'labels[]=bug' \
+#             repos/rails/rails/issues/1234 --jq empty -f 'labels[]=bug' \
 #             -f 'labels[]=wontfix' -f state=closed
 #
 #     Move an issue to a milestone, and unassign everybody:
@@ -119,12 +119,13 @@
 #         > gh api --hostname github.com --paginate \
 #             repos/rails/rails/milestones --jq '.[] | "\(.number) \(.title)"'
 #         > gh api --hostname github.com --method PATCH \
-#             repos/rails/rails/issues/1234 --silent -f 'assignees[]' \
+#             repos/rails/rails/issues/1234 --jq empty -f 'assignees[]' \
 #             -F milestone=7
 #
 # NOTES
-#     `-h` or `--help` prints this manual before the subcommand and after
-#     `update`. After any other subcommand, it prints gh's help.
+#     `-h` or `--help` prints this manual before the subcommand, and after
+#     `create` and `update`. After any other subcommand, it prints gh's help.
+#     `gh issue create --help` lists gh's own options for `create`.
 #
 #     `create` opens the editor when it gets no message. It does not when the
 #     line has an option of gh's own, such as `-t`, `--template` or `--web`.
@@ -139,8 +140,13 @@
 #     setting is `disabled`.
 #
 #     In `create`, `-m` and `-F` are hub's. Write gh's `-m MILESTONE` as `-M
-#     MILESTONE`, and gh's `-F FILE` as `--body-file FILE`. `hub issue new`,
-#     gh's other name for `create`, takes gh's options only.
+#     MILESTONE`, and gh's `-F FILE` as `--body-file FILE`. hub stops when the
+#     title or the body is given twice: by the message, and by gh's `-t`, `-b`
+#     or `--body-file`. `hub issue new`, gh's other name for `create`, takes
+#     gh's options only.
+#
+#     When `update` fails, GitHub's answer follows gh's message. It names the
+#     field that GitHub does not take.
 #
 #     With `-o` or `-c`, hub reads the new issue's URL from what gh prints,
 #     and prints it only when the browser or the clipboard tool fails. gh
@@ -235,7 +241,7 @@ hub_cmd_issue() {
 # goes to gh issue create in its place.
 _hub_issue_create() {
   local n=$1 browse=0 copy=0 edit=0 editor=0 have_file=0 plain=1 rc=0
-  local file='' text title body url out
+  local file='' text title='' body='' url out said hint unknown='' own_title='' own_body=''
   local long='--message --file --assign --milestone --labels'
   local -a line=("${@:2}") front messages=() words=() repo=() create=() list
   front=("${line[@]:0:n}")
@@ -245,16 +251,24 @@ _hub_issue_create() {
   hub::normalize_opts mFaMltbpTR "$long" "${line[@]:n+1}"
   set -- "${HUB_ARGS[@]}"
   while (($#)); do
+    if [[ -n $unknown ]]; then
+      # The word after an option that hub does not know may be that option's value.
+      case $1 in
+        -[ocemFaMl] | --browse | --copy | --edit | --editor | --message | --file | --assign | \
+          --milestone | --labels)
+          hub::die "cannot tell whether $1 is an option or the value of $unknown, which hub" \
+            "does not know (write $unknown=VALUE, or put $1 before it)"
+          ;;
+      esac
+      unknown=''
+    fi
     case $1 in
       -o | --browse) browse=1 ;;
       -c | --copy) copy=1 ;;
       # gh's own spelling too: one editor, whichever way it is asked for.
       -e | --edit | --editor) edit=1 ;;
-      -h | --help)
-        # gh's help, for the line as it was typed.
-        hub::gh_project "${line[@]}"
-        hub::exec_gh issue "${line[@]}"
-        ;;
+      # hub's manual: gh's help gives -m, -F and -t another meaning than they have here.
+      -h | --help) hub::usage ;;
       -m | --message | -F | --file | -a | --assign | -M | --milestone | -l | --labels)
         (($# >= 2)) || hub::usage_error "$1 needs a value"
         case $1 in
@@ -268,15 +282,21 @@ _hub_issue_create() {
         ;;
       -R | --repo)
         # The repository says nothing about the message: the line is still the original hub's.
-        words+=("$1" "${@:2:1}")
-        if (($# >= 2)); then repo+=("$1" "$2") && shift; fi
+        (($# >= 2)) || hub::usage_error "$1 needs a value"
+        words+=("$1" "$2") repo+=("$1" "$2")
+        shift
         ;;
       -t | --title | -b | --body | --body-file | -p | --project | -T | --template | --recover | \
         --type | --parent | --blocked-by | --blocking | --attach | --label | --assignee)
         # gh's own, with its value.
+        (($# >= 2)) || hub::usage_error "$1 needs a value"
+        case $1 in
+          -t | --title) own_title=$1 ;;
+          -b | --body | --body-file | -T | --template) own_body=$1 ;;
+        esac
         plain=0
-        words+=("$1" "${@:2:1}")
-        if (($# >= 2)); then shift; fi
+        words+=("$1" "$2")
+        shift
         ;;
       --)
         plain=0
@@ -284,9 +304,11 @@ _hub_issue_create() {
         break
         ;;
       *)
-        # Any other word is gh's to read.
+        # Any other word is gh's to read. Its --web takes no value; an option that hub does not
+        # know may take one.
         plain=0
         words+=("$1")
+        [[ $1 != -?* || $1 == *=* || $1 == -w || $1 == --web ]] || unknown=$1
         ;;
     esac
     shift
@@ -295,10 +317,26 @@ _hub_issue_create() {
   ((${#messages[@]} == 0 || have_file == 0)) || hub::usage_error '-m and -F cannot be combined'
   ((! have_file)) || [[ -n $file ]] || hub::usage_error '-F needs a file name'
   if ((have_file || ${#messages[@]})); then
-    text=$(_hub_issue_message "$file" "${messages[@]}") || exit
-    title=${text%%$'\n'*} body=${text:${#title}+1}
-    [[ -n $title || $edit == 1 ]] || hub::die 'the title is empty (give it with -m or -F)'
-    [[ -z $title ]] || create+=(--title "$title" --body "$body")
+    text=$(hub::message "$file" "${messages[@]}") || exit
+    title=${text%%$'\n'*}
+    [[ $text != *$'\n'* ]] || body=${text#*$'\n'}
+    # -e takes a message that is empty, but not a body without a title: the editor would open
+    # without it.
+    [[ -n $title || ($edit == 1 && -z $body) ]] \
+      || hub::die 'the title is empty (give it with -m or -F)'
+    # -m and -F are the message here. Next to gh's own option for the same part, one of the
+    # two would be lost: gh's -m is the milestone, and its -F the file with the body.
+    said=-m hint="here -m is the message, and gh's -m MILESTONE is -M MILESTONE"
+    ((! have_file)) || said=-F
+    ((! have_file)) || hint="here -F reads the message, and gh's -F FILE is --body-file FILE"
+    [[ -z $title || -z $own_title ]] \
+      || hub::die "$said and $own_title both give the title ($hint)"
+    [[ -z $body || -z $own_body ]] || hub::die "$said and $own_body both give the body ($hint)"
+    if [[ -n $title ]]; then
+      create+=(--title "$title")
+      # An empty body keeps gh from asking for one, unless the line has gh's own.
+      [[ -z $body && -n $own_body ]] || create+=(--body "$body")
+    fi
   fi
   hub::require_gh
   # Without a message the editor opens, as in the original hub. A line with words of gh's own
@@ -309,10 +347,11 @@ _hub_issue_create() {
         || hub::die "-e opens the editor, which $HUB_WHY (drop -e to send the message as it is)"
       hub::die "the editor for the message $HUB_WHY (give the message with -m or -F)"
     fi
-    hub::use_git_editor
     create+=(--editor)
     editor=1
   fi
+  # Whenever gh opens an editor here, also for one of its own questions, it is git's.
+  hub::use_git_editor
   create+=("${words[@]}")
   hub::gh_project "${front[@]}" "${repo[@]}"
   ((browse || copy)) || hub::exec_gh issue "${front[@]}" create "${create[@]}"
@@ -360,7 +399,7 @@ _hub_issue_create() {
 # PATCH of the issue through gh api, as the original hub sent it. A list replaces what was there.
 _hub_issue_update() {
   local have_file=0 edit='' file='' number text title body project host owner repo
-  local milestone state named
+  local milestone state named out rc=0
   local -a messages=() assignees=() labels=() operands=() fields=()
   hub::normalize_opts mFaMlsR \
     '--message --file --assign --milestone --labels --state --repo' "$@"
@@ -407,8 +446,9 @@ _hub_issue_update() {
 
   # -f, never -F, for text: gh would read a value such as @file or 12 as a file or a number.
   if ((have_file || ${#messages[@]})); then
-    text=$(_hub_issue_message "$file" "${messages[@]}") || exit
-    title=${text%%$'\n'*} body=${text:${#title}+1}
+    text=$(hub::message "$file" "${messages[@]}") || exit
+    title=${text%%$'\n'*} body=''
+    [[ $text != *$'\n'* ]] || body=${text#*$'\n'}
     [[ -n $title ]] || hub::die 'the title is empty (give it with -m or -F)'
     # The body goes along when it is empty too, as in the original hub.
     fields+=(-f "title=$title" -f "body=$body")
@@ -441,20 +481,15 @@ _hub_issue_update() {
     fields+=("${HUB_ARGS[@]}")
   fi
   [[ -z ${state+set} ]] || fields+=(-f "state=$state")
-  hub::gh api --hostname "$host" --method PATCH "repos/$owner/$repo/issues/$number" --silent \
+  # GitHub answers with the whole issue, which the filter drops. gh applies no filter to an
+  # answer that refuses the request, and that answer names the field GitHub does not take.
+  set -- api --hostname "$host" --method PATCH "repos/$owner/$repo/issues/$number" --jq empty \
     "${fields[@]}"
-}
-
-# _hub_issue_message FILE MESSAGES... : the title on the first line, then the body, of the
-# message in FILE (-: standard input) or, without a FILE, of the paragraphs MESSAGES.
-_hub_issue_message() {
-  local text
-  if [[ -n $1 ]]; then
-    text=$(cat -- "$1") || hub::die "cannot read the message from $(hub::shown "$1")"
-  else
-    text=$(printf '%s\n\n' "${@:2}")
-  fi
-  hub::split_message "$text"
+  hub::require_gh
+  [[ ${HUB_NOOP-} != 1 ]] || { hub::quote gh "$@" && return 0; }
+  out=$(gh "$@") || rc=$?
+  [[ -z $out ]] || printf '%s\n' "$out" >&2
+  return "$rc"
 }
 
 # _hub_issue_array KEY LISTS... : sets HUB_ARGS to the gh api fields that make the array KEY of

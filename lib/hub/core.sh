@@ -755,6 +755,23 @@ hub::normalize_opts() {
   done
 }
 
+# hub::message FILE MESSAGES... : the title on the first line, then the body, of the message in
+# FILE (-: standard input) or, without a FILE, of the paragraphs MESSAGES. As in the original
+# hub, an empty first paragraph is an empty title: the one after it does not become the title.
+hub::message() {
+  local text
+  if [[ -n $1 ]]; then
+    text=$(cat -- "$1") || hub::die "cannot read the message from $(hub::shown "$1")"
+    hub::split_message "$text"
+  elif [[ ${2-} == *[![:space:]]* ]]; then
+    hub::split_message "$(printf '%s\n\n' "${@:2}")"
+  else
+    # A stand-in for the title keeps the paragraphs after it in the body.
+    text=$(hub::split_message "$(printf '%s\n\n' - "${@:3}")")
+    printf '%s\n' "${text#-}"
+  fi
+}
+
 # hub::split_message TEXT : the title on the first line, then the body: the first paragraph of
 # TEXT as one line, and the rest without the empty lines around it.
 hub::split_message() {

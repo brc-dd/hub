@@ -48,7 +48,7 @@ hub_repo() { make_repo work origin=https://github.com/mislav/hub.git; }
 # stub_create [URL [STATUS]] : gh issue create prints URL (default: $ISSUE).
 stub_create() { stub_gh 'issue *create*' "${1-$ISSUE}" "${2-}"; }
 
-# stub_update : gh api answers the PATCH of an issue with nothing, as with --silent.
+# stub_update : gh api answers the PATCH of an issue with nothing, as with --jq empty.
 stub_update() { stub_gh 'api --hostname * --method PATCH *' ''; }
 
 # stub_milestones : the open milestones of mislav/hub, as hub asks gh for them.
@@ -381,9 +381,10 @@ stub_milestones() {
   assert_success
   local expected='<issue><create><--label><bug><-t><Crash><--assignee><alice><-b><-o><-p>'
   assert_equals "$(recorded create)" "$expected<Roadmap><--template><-c><-w>"
+  # Next to gh's own option for the body, a message without one gives the title alone.
   run hub issue create -m Crash -T 'Bug report' --type=Bug --parent 12 --body-file - -- extra -m
   assert_success
-  expected='<issue><create><--title><Crash><--body><><-T><Bug report><--type><Bug><--parent><12>'
+  expected='<issue><create><--title><Crash><-T><Bug report><--type><Bug><--parent><12>'
   assert_equals "$(recorded create)" "$expected<--body-file><-><--><extra><-m>"
   # gh's long names for hub's -a and -l, a cluster with gh's -w, and a word gh will refuse.
   run hub issue create --assignee -c --label -o -wt Crash stray
@@ -432,7 +433,65 @@ stub_milestones() {
   run hub issue create -m Crash --labels
   assert_status 1
   assert_line_equals 0 'hub issue: --labels needs a value'
+  # gh's own options too: hub says so before it looks for a terminal.
+  local option
+  for option in -R --repo -t --title --body-file -T; do
+    run hub issue create "$option"
+    assert_status 1
+    assert_line_equals 0 "hub issue: $option needs a value"
+    assert_line_equals 1 "$USAGE"
+  done
   assert_gh_not_called
+}
+
+@test "hub issue create refuses a title or a body that is given twice, gh's way and hub's" {
+  hub_repo
+  stub_create
+  local mine="here -m is the message, and gh's -m MILESTONE is -M MILESTONE"
+  local file="here -F reads the message, and gh's -F FILE is --body-file FILE"
+  # gh's -m is the milestone: as hub's message it would replace the title that -t gave.
+  run hub issue create -t 'Crash on start' -b 'It crashes.' -m v1.0
+  assert_status 1
+  assert_output_equals "hub issue: -m and -t both give the title ($mine)"
+  run hub issue create --title=Crash -m Crash
+  assert_status 1
+  assert_output_equals "hub issue: -m and --title both give the title ($mine)"
+  # gh's -F is the file with the body: as hub's message its first paragraph is the title.
+  printf 'It crashes.\n\nEvery time.\n' >body.md
+  run hub issue create -t 'Crash on start' -F body.md
+  assert_status 1
+  assert_output_equals "hub issue: -F and -t both give the title ($file)"
+  run hub issue create -m Crash -m 'It crashes.' --body-file body.md
+  assert_status 1
+  assert_output_equals "hub issue: -m and --body-file both give the body ($mine)"
+  run hub issue create -F body.md -b 'Another body'
+  assert_status 1
+  assert_output_equals "hub issue: -F and -b both give the body ($file)"
+  assert_gh_not_called
+  # A title from -m and a body from gh's option lose nothing.
+  run hub issue create -m Crash --body-file body.md -M v1.0
+  assert_success
+  assert_equals "$(gh_calls)" "GH_REPO=github.com/mislav/hub\
+ gh issue create --title Crash --body-file body.md --milestone v1.0"
+}
+
+@test "hub issue create stops when its own option may be the value of one it does not know" {
+  hub_repo
+  stub_create
+  local doubt='which hub does not know'
+  run hub issue create -m Crash --future -o
+  assert_status 1
+  assert_output_equals "hub issue: cannot tell whether -o is an option or the value of --future,\
+ $doubt (write --future=VALUE, or put -o before it)"
+  run hub issue create -X -m Crash
+  assert_status 1
+  assert_output_contains 'cannot tell whether -m is an option or the value of -X'
+  assert_gh_not_called
+  # Written apart from hub's options, or with its value attached, the line is gh's to read.
+  run hub issue create -o -m Crash --future=1 --other value -w
+  assert_success
+  assert_equals "$(gh_calls)" "GH_REPO=github.com/mislav/hub\
+ gh issue create --title Crash --body  --future=1 --other value -w"
 }
 
 @test "hub issue create refuses an empty title and a file it cannot read" {
@@ -440,6 +499,13 @@ stub_milestones() {
   assert_status 1
   assert_output_equals 'hub issue: the title is empty (give it with -m or -F)'
   run hub issue create -F - <<<$'\n  \n'
+  assert_status 1
+  assert_output_equals 'hub issue: the title is empty (give it with -m or -F)'
+  # An empty first -m is an empty title, as in the original hub: the next one is not the title.
+  run hub issue create -m '' -m 'Steps to reproduce' -m 'It crashes.'
+  assert_status 1
+  assert_output_equals 'hub issue: the title is empty (give it with -m or -F)'
+  run hub issue create -e -m ' ' -m 'Steps to reproduce'
   assert_status 1
   assert_output_equals 'hub issue: the title is empty (give it with -m or -F)'
   run hub issue create -F missing.md
@@ -510,7 +576,8 @@ GH_REPO=github.com/mislav/hub gh issue create --editor'
     run in_terminal "$HUB_BIN" issue create "${words[@]}" </dev/null
     assert_success
     assert_equals "$(recorded create)" "<issue><create>$(printf '<%s>' "${words[@]}")"
-    assert_equals "$(<"$HUB_TEST_TMP/create.editor")" $'unset\nunset'
+    # An editor that gh opens for one of its own questions is git's too.
+    assert_equals "$(sed -n 2p "$HUB_TEST_TMP/create.editor")" 'my-editor --wait'
   done
   # Without a terminal too: gh says what it misses.
   run hub issue create -t Crash
@@ -720,7 +787,6 @@ GH_REPO=github.com/mislav/hub gh $NEWEST"
   # hub names the editor to gh, so that gh refuses what would create nothing, such as --web.
   assert_equals "$(gh_calls)" "$(printf '%s\n' 'gh config get prefer_editor_prompt' \
     'gh issue create --title Crash --body  --editor' "gh $NEWEST")"
-  assert_equals "$(<"$HUB_TEST_TMP/create.editor")" $'unset\nunset'
   # Without a terminal gh cannot open an editor, whatever the setting: hub asks nothing.
   : >"$HUB_TEST_GH_LOG"
   run hub issue create -o -m Crash
@@ -741,27 +807,34 @@ GH_REPO=github.com/mislav/hub gh $NEWEST"
   assert_equals "$(opened)" "$ISSUE"
 }
 
-@test "hub issue create --help and -h go to gh with the line as it was typed" {
+@test "hub issue create --help and -h print hub's manual, whatever else is on the line" {
   hub_repo
-  stub_gh 'issue *' 'Create an issue on GitHub.'
+  stub_create
+  # gh's help gives -m, -F and -t another meaning than they have through hub.
   run hub issue create --help
   assert_success
-  assert_output_equals 'Create an issue on GitHub.'
+  assert_manual issue
   run hub issue create -m Crash -l bug -h
   assert_success
-  run hub issue -R cli/cli create -oh
+  assert_manual issue
+  run hub issue -R cli/cli create -oh -M v1
   assert_success
-  # As a value, -h is no call for help; without a value, -m is an error only when no help is.
-  run hub issue create -m -h
-  assert_success
+  assert_manual issue
+  # Without a value, -m is an error only when no help is asked for.
   run hub issue create -h -m
   assert_success
-  assert_equals "$(gh_calls)" "$(printf '%s\n' \
-    'GH_REPO=github.com/mislav/hub gh issue create --help' \
-    'GH_REPO=github.com/mislav/hub gh issue create -m Crash -l bug -h' \
-    'gh issue -R cli/cli create -oh' \
-    'GH_REPO=github.com/mislav/hub gh issue create --title -h --body ' \
-    'GH_REPO=github.com/mislav/hub gh issue create -h -m')"
+  assert_manual issue
+  assert_gh_not_called
+  # As a value, -h is no call for help.
+  run hub issue create -m -h
+  assert_success
+  assert_equals "$(gh_calls)" 'GH_REPO=github.com/mislav/hub gh issue create --title -h --body '
+  # gh's other name for create is gh's, with gh's help.
+  stub_gh 'issue new *' 'Create an issue on GitHub.'
+  run hub issue new -h
+  assert_success
+  assert_output_equals 'Create an issue on GitHub.'
+  assert_equals "$(gh_calls | tail -n 1)" 'GH_REPO=github.com/mislav/hub gh issue new -h'
 }
 
 @test "hub --noop issue create prints gh's line, and the open and the copy" {
@@ -801,7 +874,7 @@ open URL"
   run hub issue update 1337 -s closed
   assert_success
   assert_output_equals ''
-  assert_equals "$(gh_calls)" "gh $PATCH/1337 --silent -f state=closed"
+  assert_equals "$(gh_calls)" "gh $PATCH/1337 --jq empty -f state=closed"
   : >"$HUB_TEST_GH_LOG"
   hub issue update 1337 -m 'Not workie, pls fix'
   hub issue update 1337 -l bug,important
@@ -809,18 +882,18 @@ open URL"
   hub issue update 1337 -a Cornwe19
   hub issue update 1337 -m 'Not workie, pls fix' -M 42 -l bug,important -a Cornwe19 -s open
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
-    "gh $PATCH/1337 --silent -f title=Not workie, pls fix -f body=" \
-    "gh $PATCH/1337 --silent -f labels[]=bug -f labels[]=important" \
-    "gh $PATCH/1337 --silent -F milestone=42" \
-    "gh $PATCH/1337 --silent -f assignees[]=Cornwe19" \
-    "gh $PATCH/1337 --silent -f title=Not workie, pls fix -f body= -f assignees[]=Cornwe19\
+    "gh $PATCH/1337 --jq empty -f title=Not workie, pls fix -f body=" \
+    "gh $PATCH/1337 --jq empty -f labels[]=bug -f labels[]=important" \
+    "gh $PATCH/1337 --jq empty -F milestone=42" \
+    "gh $PATCH/1337 --jq empty -f assignees[]=Cornwe19" \
+    "gh $PATCH/1337 --jq empty -f title=Not workie, pls fix -f body= -f assignees[]=Cornwe19\
  -F milestone=42 -f labels[]=bug -f labels[]=important -f state=open")"
 }
 
 @test "hub issue update reads short, long, attached and clustered option spellings alike" {
   hub_repo
   stub_update
-  local expected="gh $PATCH/12 --silent -f title=Crash -f body=It crashes. -f assignees[]=alice"
+  local expected="gh $PATCH/12 --jq empty -f title=Crash -f body=It crashes. -f assignees[]=alice"
   expected+=' -f assignees[]=bob -F milestone=3 -f labels[]=bug -f state=closed'
   hub issue update 12 -m Crash -m 'It crashes.' -a alice,bob -M 3 -l bug -s closed
   hub issue update --message Crash --message 'It crashes.' --assign alice,bob --milestone 3 \
@@ -839,25 +912,25 @@ open URL"
     -a '@me' -s '@closed'
   assert_success
   local expected='<api><--hostname><github.com><--method><PATCH><repos/mislav/hub/issues/12>'
-  expected+=$'<--silent><-f><title=Fix [it] = now @me><-f><body=12\n\n  null>'
+  expected+=$'<--jq><empty><-f><title=Fix [it] = now @me><-f><body=12\n\n  null>'
   expected+='<-f><assignees[]=@me><-f><labels[]=good first issue><-f><labels[]=a=b>'
   assert_equals "$(recorded patch)" "$expected<-f><state=@closed>"
   printf 'My new title\n\nMy new body\n' >my-issue.md
   run hub issue update 12 -F my-issue.md
   assert_success
-  assert_equals "$(recorded patch)" "${expected%%<--silent>*}<--silent><-f><title=My new title>\
-<-f><body=My new body>"
+  local head=${expected%%<--jq><empty>*}'<--jq><empty>'
+  assert_equals "$(recorded patch)" "$head<-f><title=My new title><-f><body=My new body>"
   run hub issue update 12 --file - <<<'Only a title'
   assert_success
-  assert_equals "$(recorded patch)" \
-    "${expected%%<--silent>*}<--silent><-f><title=Only a title><-f><body=>"
+  assert_equals "$(recorded patch)" "$head<-f><title=Only a title><-f><body=>"
 }
 
 @test "hub issue update replaces the labels and the users, and clears them for an empty value" {
   hub_repo
   record_gh
   stub_update
-  local head='<api><--hostname><github.com><--method><PATCH><repos/mislav/hub/issues/12><--silent>'
+  local head='<api><--hostname><github.com><--method><PATCH><repos/mislav/hub/issues/12>'
+  head+='<--jq><empty>'
   run hub issue update 12 -l bug -l 'ui,docs' -a alice -a bob,carol
   assert_success
   assert_equals "$(recorded patch)" "$head<-f><assignees[]=alice><-f><assignees[]=bob>\
@@ -886,12 +959,12 @@ open URL"
   assert_success
   assert_output_equals ''
   assert_equals "$(gh_calls)" "gh $MILESTONES --jq .[] | \"\\(.number) \\(.title)\"
-gh $PATCH/1337 --silent -F milestone=42"
+gh $PATCH/1337 --jq empty -F milestone=42"
   : >"$HUB_TEST_GH_LOG"
   run hub issue update 1337 --milestone=PreRelease -s closed
   assert_success
   assert_equals "$(gh_calls | tail -n 1)" \
-    "gh $PATCH/1337 --silent -F milestone=237 -f state=closed"
+    "gh $PATCH/1337 --jq empty -F milestone=237 -f state=closed"
 }
 
 @test "hub issue update -M takes a number as it is, and no milestone for 0 or nothing" {
@@ -905,9 +978,9 @@ gh $PATCH/1337 --silent -F milestone=42"
   # A name that only starts with digits is looked up.
   hub issue update 1337 -M 2.0
   assert_equals "$(gh_calls | grep -v milestones)" "$(printf '%s\n' \
-    "gh $PATCH/1337 --silent -F milestone=8" "gh $PATCH/1337 --silent -F milestone=007" \
-    "gh $PATCH/1337 --silent -F milestone=null" "gh $PATCH/1337 --silent -F milestone=null" \
-    "gh $PATCH/1337 --silent -F milestone=8")"
+    "gh $PATCH/1337 --jq empty -F milestone=8" "gh $PATCH/1337 --jq empty -F milestone=007" \
+    "gh $PATCH/1337 --jq empty -F milestone=null" "gh $PATCH/1337 --jq empty -F milestone=null" \
+    "gh $PATCH/1337 --jq empty -F milestone=8")"
   assert_equals "$(gh_calls | grep -c milestones)" 1
 }
 
@@ -956,16 +1029,16 @@ gh $PATCH/1337 --silent -F milestone=42"
   GH_REPO=cli/cli hub issue update 12 -s closed
   GH_REPO=cli/cli hub issue update 12 -s closed -R rails/rails
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
-    "gh $call repos/github/hub/issues/12 --silent -f state=closed" \
-    "gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "gh $call repos/rails/rails/issues/12 --silent -f state=closed" \
-    "GH_REPO=cli/cli gh $call repos/cli/cli/issues/12 --silent -f state=closed" \
-    "GH_REPO=cli/cli gh $call repos/rails/rails/issues/12 --silent -f state=closed")"
+    "gh $call repos/github/hub/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "gh $call repos/rails/rails/issues/12 --jq empty -f state=closed" \
+    "GH_REPO=cli/cli gh $call repos/cli/cli/issues/12 --jq empty -f state=closed" \
+    "GH_REPO=cli/cli gh $call repos/rails/rails/issues/12 --jq empty -f state=closed")"
 }
 
 @test "hub issue update names the host of the repository to gh api" {
@@ -977,7 +1050,7 @@ gh $PATCH/1337 --silent -F milestone=42"
   cd "$HUB_TEST_TMP"
   hub issue -R ghe.example.com/team/app update 3 -s closed
   GH_HOST=ghe.example.com hub issue -R team/app update 3 -s closed
-  local call='api --hostname ghe.example.com --method PATCH repos/team/app/issues/3 --silent'
+  local call='api --hostname ghe.example.com --method PATCH repos/team/app/issues/3 --jq empty'
   assert_equals "$(gh_calls | grep -v milestones)" "$(printf '%s\n' "gh $call -F milestone=5" \
     "gh $call -f state=closed" "gh $call -f state=closed")"
 }
@@ -1076,10 +1149,14 @@ gh $PATCH/1337 --silent -F milestone=42"
   run hub issue update 12 -m '' -s closed
   assert_status 1
   assert_output_equals 'hub issue: the title is empty (give it with -m or -F)'
+  # An empty first -m is an empty title: the next one does not become the issue's title.
+  run hub issue update 12 -m ' ' -m 'Steps to reproduce' -m 'It crashes.'
+  assert_status 1
+  assert_output_equals 'hub issue: the title is empty (give it with -m or -F)'
   run hub issue update 12 -F missing.md -s closed
   assert_status 1
   assert_line_equals 1 'hub issue: cannot read the message from missing.md'
-  assert_equals "$(gh_calls)" "gh $PATCH/12 --silent -f state=x"
+  assert_equals "$(gh_calls)" "gh $PATCH/12 --jq empty -f state=x"
 }
 
 @test "hub issue update -e is not supported, and names gh's command for it" {
@@ -1101,7 +1178,17 @@ gh $PATCH/1337 --silent -F milestone=42"
   PATH=$(failing_gh 'gh: Validation Failed (HTTP 422)'):$PATH run hub issue update 12 -s later
   assert_status 1
   assert_output_equals 'gh: Validation Failed (HTTP 422)'
-  assert_equals "$(gh_calls)" "gh $PATCH/12 --silent -f state=later"
+  assert_equals "$(gh_calls)" "gh $PATCH/12 --jq empty -f state=later"
+  # GitHub's answer names the field it refuses: gh prints it unfiltered, and hub passes it on
+  # as a line of its own, on standard error.
+  local answer='{"message":"Validation Failed","errors":[{"field":"state","code":"invalid"}]}'
+  stub_gh 'api --hostname * --method PATCH *' "$answer" 1
+  PATH=$(failing_gh 'gh: Validation Failed (HTTP 422)'):$PATH run --separate-stderr \
+    hub issue update 12 -s later
+  assert_status 1
+  assert_output_equals ''
+  assert_equals "$stderr" "gh: Validation Failed (HTTP 422)
+$answer"
 }
 
 @test "hub --noop issue update prints the gh api line, after the lookup it needs" {
@@ -1109,12 +1196,12 @@ gh $PATCH/1337 --silent -F milestone=42"
   stub_milestones
   run hub --noop issue update 12 -m 'two words' -l 'good first issue' -a ''
   assert_success
-  assert_output_equals "gh $PATCH/12 --silent -f title=two\\ words -f body= -f assignees\\[\\]\
+  assert_output_equals "gh $PATCH/12 --jq empty -f title=two\\ words -f body= -f assignees\\[\\]\
  -f labels\\[\\]=good\\ first\\ issue"
   assert_gh_not_called
   run hub --noop issue update 12 -M prerelease
   assert_success
-  assert_output_equals "gh $PATCH/12 --silent -F milestone=237"
+  assert_output_equals "gh $PATCH/12 --jq empty -F milestone=237"
   assert_equals "$(gh_calls)" "gh $MILESTONES --jq .[] | \"\\(.number) \\(.title)\""
 }
 
@@ -1130,5 +1217,5 @@ gh $PATCH/1337 --silent -F milestone=42"
   stub_update
   run hub issue update 12 -s -h
   assert_success
-  assert_equals "$(gh_calls)" "gh $PATCH/12 --silent -f state=-h"
+  assert_equals "$(gh_calls)" "gh $PATCH/12 --jq empty -f state=-h"
 }

@@ -203,24 +203,31 @@ GH_REPO=cli/cli gh release view v2.0.0'
   assert_gh_not_called
 }
 
-@test "hub release --help and -h after the subcommand are gh's, the line as typed" {
-  stub_gh 'release create *' 'Create a new GitHub Release for a repository.'
-  stub_gh 'release -R cli/cli edit *' 'Edit a release'
+@test "hub release --help and -h after create and edit print hub's manual" {
+  # gh's help gives -t and -F another meaning than they have through hub.
   run hub release create --help
   assert_success
-  assert_output_equals 'Create a new GitHub Release for a repository.'
+  assert_manual release
   run hub release create -h
   assert_success
-  assert_output_equals 'Create a new GitHub Release for a repository.'
+  assert_manual release
   # Nothing on the line is read or checked first: no tag, a file that is missing.
   run hub release create -dt main -a missing.tgz --help
   assert_success
+  assert_manual release
   run hub release -R cli/cli edit -m 'Version 1' v1.0.0 -ph
   assert_success
-  assert_output_equals 'Edit a release'
-  assert_equals "$(gh_calls)" "$(printf '%s\n' 'gh release create --help' \
-    'gh release create -h' 'gh release create -dt main -a missing.tgz --help' \
-    'gh release -R cli/cli edit -m Version 1 v1.0.0 -ph')"
+  assert_manual release
+  assert_gh_not_called
+  # The other subcommands are gh's, the line as typed, and so is gh's other name for create.
+  stub_gh 'release *' 'the help of gh'
+  run hub release show v1.0.0 --json url -h
+  assert_success
+  assert_output_equals 'the help of gh'
+  run hub release new -t Title -h
+  assert_success
+  assert_equals "$(gh_calls)" "$(printf '%s\n' 'gh release view v1.0.0 --json url -h' \
+    'gh release new -t Title -h')"
 }
 
 @test "hub help release prints the same manual, with the options of create and edit" {
@@ -267,17 +274,95 @@ GH_REPO=cli/cli gh release view v2.0.0'
 @test "hub release create gives gh the words in the order they were typed, the message first" {
   project
   stub_create
-  # An option becomes gh's where it stood. The title and notes of -m come first, so that gh
-  # reads its own --title and --notes after them, wherever they stand.
+  # An option becomes gh's where it stood. The title and notes of -m come first.
   hub release create v1.0.0 -pd --commitish main -m 'Version 1' --latest
   hub release create -m 'Version 1' -m 'The notes.' -d v1.0.0 -t main
   hub release create --draft=false --prerelease=true -m 'Version 1' v1.0.0
-  hub release create -n 'Notes for gh' v1.0.0 -m 'Version 1' --title 'Title for gh'
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
     "$MINE create --title Version 1 --notes  v1.0.0 --prerelease --draft --target main --latest" \
     "$MINE create --title Version 1 --notes The notes. --draft v1.0.0 --target main" \
-    "$MINE create --title Version 1 --notes  --draft=false --prerelease=true v1.0.0" \
-    "$MINE create --title Version 1 --notes  -n Notes for gh v1.0.0 --title Title for gh")"
+    "$MINE create --title Version 1 --notes  --draft=false --prerelease=true v1.0.0")"
+}
+
+@test "hub release create and edit refuse a title or notes that are given twice" {
+  project
+  stub_gh 'release *' "$URL"
+  printf 'Version 1\n\nThe notes.\n' >message.md
+  local file="here -F reads the title and the notes, and gh's -F FILE is --notes-file FILE"
+  run hub release create -n 'Notes for gh' v1.0.0 -m 'Version 1' --title 'Title for gh'
+  assert_status 1
+  assert_output_equals 'hub release: -m and --title both give the title (leave one of them out)'
+  run hub release create v1.0.0 -m 'Version 1' -m 'The notes.' --notes-file=message.md
+  assert_status 1
+  assert_output_equals \
+    'hub release: -m and --notes-file both give the notes (leave one of them out)'
+  # gh's -F is the file with the notes: as hub's message its first paragraph is the title.
+  run hub release create v1.0.0 --title 'Version 1' -F message.md
+  assert_status 1
+  assert_output_equals "hub release: -F and --title both give the title ($file)"
+  run hub release edit v1.0.0 -F message.md -n 'Other notes'
+  assert_status 1
+  assert_output_equals "hub release: -F and -n both give the notes ($file)"
+  assert_gh_not_called
+  # A title from -m next to gh's own notes loses nothing: hub adds no empty notes to them.
+  hub release create -m 'Version 1' v1.0.0 --notes-file message.md
+  hub release create -m 'Version 1' v1.0.0 --generate-notes
+  hub release create -m 'Version 1' -m 'First of all.' v1.0.0 --generate-notes
+  hub release edit -m '' -m 'The notes.' --title 'Version 1' v1.0.0
+  assert_equals "$(gh_calls)" "$(printf '%s\n' \
+    "$MINE create --title Version 1 v1.0.0 --notes-file message.md" \
+    "$MINE create --title Version 1 v1.0.0 --generate-notes" \
+    "$MINE create --title Version 1 --notes First of all. v1.0.0 --generate-notes" \
+    "$MINE edit --notes The notes. --title Version 1 v1.0.0")"
+}
+
+@test "hub release create and edit refuse a -t that can be no branch and no commit" {
+  project
+  stub_create
+  # gh's -t is the title. Through hub it is the target, as in the original hub.
+  run hub release create v1.0.0 -t 'Version 1' -n 'The notes.'
+  assert_status 1
+  assert_output_equals "hub release: not a branch or a commit: Version\\ 1 (here -t is the\
+ target, and the title is -m or --title)"
+  run hub release edit --commitish 'a..b' v1.0.0
+  assert_status 1
+  assert_output_contains 'not a branch or a commit: a..b (here --commitish is the target'
+  assert_gh_not_called
+  local sha=1a2b3c4d5e6f7a8b9c0d1a2b3c4d5e6f7a8b9c0d
+  hub release create v1.0.0 -t "$sha" -m 'Version 1'
+  hub release create v1.0.0 -t release/1.x -m 'Version 1'
+  assert_equals "$(gh_calls)" "$(printf '%s\n' \
+    "$MINE create --title Version 1 --notes  v1.0.0 --target $sha" \
+    "$MINE create --title Version 1 --notes  v1.0.0 --target release/1.x")"
+}
+
+@test "hub release stops when the tag or its own option may be the value of an unknown option" {
+  project
+  stub_gh 'release *' "$URL"
+  local doubt='which hub does not know'
+  run hub release edit --future-option stable v1.0.0 -a app.tgz
+  assert_status 1
+  assert_output_equals "hub release: cannot tell whether stable is the tag or the value of\
+ --future-option, $doubt (put the tag first)"
+  run hub release create --future-option stable --generate-notes -o v1.0.0
+  assert_status 1
+  assert_output_contains 'cannot tell whether stable is the tag or the value of --future-option'
+  run hub release create v1.0.0 --future-option -m 'Version 1'
+  assert_status 1
+  assert_output_equals "hub release: cannot tell whether -m is an option or the value of\
+ --future-option, $doubt (write --future-option=VALUE, or put -m before it)"
+  assert_gh_not_called
+  # Where hub runs no command of its own for the tag, the line is gh's to read.
+  run hub release create --future-option stable --generate-notes v1.0.0
+  assert_success
+  run hub release create --future-option stable -m 'Version 1' v1.0.0 -a app.tgz
+  assert_success
+  run hub release edit v1.0.0 --future-option=stable -a app.tgz
+  assert_success
+  assert_equals "$(gh_calls)" "$(printf '%s\n' \
+    "$MINE create --future-option stable --generate-notes v1.0.0" \
+    "$MINE create --title Version 1 --notes  --future-option stable v1.0.0 app.tgz" \
+    "$MINE upload v1.0.0 app.tgz --clobber" "$MINE edit v1.0.0 --future-option=stable")"
 }
 
 @test "hub release create -t is the target again, and gh's --title still passes" {
@@ -386,10 +471,11 @@ GH_REPO=cli/cli gh release view v2.0.0'
   assert_status 1
   assert_line_equals 0 'hub release: the tag is missing'
   assert_line_equals 1 "$USAGE"
+  local rest='                   [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]'
   assert_line_equals 2 '       hub release [-R [HOST/]OWNER/REPO] create [-dpoc] [-a FILE]...'
-  assert_line_equals 3 '                   [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]'
+  assert_line_equals 3 "$rest"
   assert_line_equals 4 '       hub release [-R [HOST/]OWNER/REPO] edit [-dp] [-a FILE]...'
-  assert_line_equals 5 '                   [(-m MESSAGE)... | -F FILE] [-t TARGET] TAG [GH-OPTIONS...]'
+  assert_line_equals 5 "$rest"
   assert_equals "${#lines[@]}" 6
   run hub release edit --draft=false
   assert_status 1
@@ -499,16 +585,19 @@ GH_REPO=cli/cli gh release view v2.0.0'
   assert_output_equals "$MINE edit -- v1.0.0 -d"
   # In the lines that hub writes itself, such a tag stands after a --.
   run hub --noop release edit -d -a -app.tgz -- -v1
-  assert_output_equals "$MINE edit --draft -- -v1
-$MINE upload --clobber -- -v1 ./-app.tgz"
-  run hub --noop release create --generate-notes -o -- -v1
-  assert_output_equals "$MINE create --generate-notes -- -v1
-$MINE view --json url --jq .url -- -v1
-open URL"
+  assert_output_equals "$MINE upload --clobber -- -v1 ./-app.tgz
+$MINE edit --draft -- -v1"
   # A lone dash is a word like any other, and the tag when it comes first.
   run hub --noop release edit -d -a app.tgz -
-  assert_output_equals "$MINE edit --draft -
-$MINE upload - app.tgz --clobber"
+  assert_output_equals "$MINE upload - app.tgz --clobber
+$MINE edit --draft -"
+  # Where gh asks its questions, hub asks it for the URL afterwards, by the tag.
+  unset GH_PROMPT_DISABLED
+  stub_gh 'config get prompt' enabled
+  run in_terminal "$HUB_BIN" --noop release create -o -- -v1 </dev/null
+  assert_success
+  assert_output_contains "$MINE create -- -v1"
+  assert_output_contains "$MINE view --json url --jq .url -- -v1"
 }
 
 @test "hub release create -e is refused with a message, and changes nothing without one" {
@@ -613,18 +702,43 @@ $MINE upload - app.tgz --clobber"
     : >"$HUB_TEST_GH_LOG"
     run hub release create v1.0.0 "${line[@]}" </dev/null
     assert_success
+    # A value that was attached with = goes to gh as a word of its own.
+    [[ $words == --generate-notes=* ]] || words=${words/=/ }
     assert_equals "$(gh_calls)" "$MINE create v1.0.0 $words"
   done
+}
+
+@test "hub release create and edit read the value of gh's own option as a value, whatever it is" {
+  project
+  stub_gh 'release *' "$URL"
+  # A value that looks like a cluster of hub's options is not taken apart.
+  run hub release edit v1.0.0 --title -dp
+  assert_success
+  run hub release create v1.0.0 --title 'Version 1' --notes -oc
+  assert_success
+  assert_output_equals "$URL"
+  run hub release create v1.0.0 --title T --notes '-part of the 1.x line'
+  assert_success
+  run hub release edit v1.0.0 --tag -a --discussion-category -m
+  assert_success
+  run hub release create v1.0.0 -n-dp --notes-start-tag -t
+  assert_success
+  assert_equals "$(gh_calls)" "$(printf '%s\n' "$MINE edit v1.0.0 --title -dp" \
+    "$MINE create v1.0.0 --title Version 1 --notes -oc" \
+    "$MINE create v1.0.0 --title T --notes -part of the 1.x line" \
+    "$MINE edit v1.0.0 --tag -a --discussion-category -m" \
+    "$MINE create v1.0.0 -n -dp --notes-start-tag -t")"
+  assert_equals "$(opened)$(copied)" ''
 }
 
 @test "hub release create passes gh's own options on, and reads none of their values as the tag" {
   project
   stub_create
   run hub release create --discussion-category General --notes-start-tag v0.9 -n Notes v1.0.0 \
-    -m 'Version 1' --generate-notes --latest=false --verify-tag --fail-on-no-commits \
+    --generate-notes --latest=false --verify-tag --fail-on-no-commits \
     --target main --title 'Other title'
   assert_success
-  local expected="$MINE create --title Version 1 --notes  --discussion-category General"
+  local expected="$MINE create --discussion-category General"
   expected+=' --notes-start-tag v0.9 -n Notes v1.0.0 --generate-notes --latest=false --verify-tag'
   expected+=' --fail-on-no-commits --target main --title Other title'
   assert_equals "$(gh_calls)" "$expected"
@@ -657,6 +771,10 @@ $MINE upload - app.tgz --clobber"
   assert_success
   assert_equals "$(basename "$(<"$HUB_TEST_TMP/parent")")" git
   PATH=$bin:$PATH run hub release edit -d -a app.tgz v1.0.0
+  assert_success
+  assert_equals "$(sed -n 2p "$HUB_TEST_TMP/args")" edit
+  assert_equals "$(basename "$(<"$HUB_TEST_TMP/parent")")" git
+  PATH=$bin:$PATH run hub release edit -a app.tgz v1.0.0
   assert_success
   assert_equals "$(sed -n 2p "$HUB_TEST_TMP/args")" upload
   assert_equals "$(basename "$(<"$HUB_TEST_TMP/parent")")" git
@@ -708,16 +826,21 @@ $MINE view v1.0.0 --json url --jq .url"
   assert_equals "$(copied)" "$DRAFT"
 }
 
-@test "hub release create -c asks gh for the URL when gh's own options gave the notes" {
+@test "hub release create -c takes the URL that gh prints when gh's own options gave the notes" {
   project
   stub_create
-  stub_gh 'release view v1.0.0 --json url --jq .url' "$DRAFT"
-  run hub release create --generate-notes -c v1.0.0
-  assert_success
-  assert_output_equals "$URL"
-  assert_equals "$(gh_calls)" "$MINE create --generate-notes v1.0.0
-$MINE view v1.0.0 --json url --jq .url"
-  assert_equals "$(copied)" "$DRAFT"
+  local words
+  # With its notes on the line gh asks nothing: hub reads the URL, and asks for no release by
+  # its tag, which another draft may share.
+  for words in --generate-notes --notes-from-tag '-n Notes' '--notes-file=notes.md'; do
+    : >"$HUB_TEST_GH_LOG"
+    # shellcheck disable=SC2086  # words are options
+    run hub release create $words -c v1.0.0
+    assert_success
+    assert_output_equals ''
+    assert_equals "$(gh_calls)" "$MINE create ${words/=/ } v1.0.0"
+    assert_equals "$(copied)" "$URL"
+  done
   assert_equals "$(opened)" ''
 }
 
@@ -765,11 +888,11 @@ Uploaded 1 asset"
 
 @test "hub release create claims nothing when gh finds no release after gh release create" {
   project
-  stub_create
+  stub_gh 'release create *' ''
   stub_gh 'release view *' '' 1
   run hub release create --generate-notes -o v1.0.0
   assert_status 1
-  assert_line_equals 1 \
+  assert_output_equals \
     'hub release: no release for v1.0.0 was found after gh release create (gh release view v1.0.0)'
   assert_equals "$(opened)" ''
 }
@@ -828,13 +951,12 @@ $URL"
     'gh release -R cli/cli create --title Version 1 --notes  v1.0.0' \
     'gh release -R cli/cli create --title Version 1 --notes  --draft v1.0.0' \
     'gh release --repo cli/cli create --title Version 1 --notes  v1.0.0' \
-    'gh release --repo=cli/cli create --title Version 1 --notes  v1.0.0' \
-    'gh release --repo=cli/cli edit --draft v1.0.0' \
+    'gh release --repo cli/cli create --title Version 1 --notes  v1.0.0' \
     'gh release --repo=cli/cli upload v1.0.0 app.tgz --clobber' \
-    'gh release --repo cli/cli edit --draft v1.0.0' \
+    'gh release --repo=cli/cli edit --draft v1.0.0' \
     'gh release --repo cli/cli upload v1.0.0 app.tgz --clobber' \
-    'gh release -R cli/cli create --generate-notes v1.0.0' \
-    'gh release -R cli/cli view v1.0.0 --json url --jq .url')"
+    'gh release --repo cli/cli edit --draft v1.0.0' \
+    'gh release -R cli/cli create --generate-notes v1.0.0')"
   assert_equals "$(copied)" "$URL"
 }
 
@@ -855,10 +977,9 @@ $URL"
   assert_success
   assert_equals "$(gh_calls)" "$(printf '%s\n' \
     'GH_REPO=github.com/github/hub gh release create --title Version 1 --notes  v1.0.0' \
-    'GH_REPO=cli/cli gh release edit --prerelease v1.0.0' \
     'GH_REPO=cli/cli gh release upload v1.0.0 app.tgz --clobber' \
+    'GH_REPO=cli/cli gh release edit --prerelease v1.0.0' \
     'GH_REPO=cli/cli gh release create --generate-notes v1.0.0' \
-    'GH_REPO=cli/cli gh release view v1.0.0 --json url --jq .url' \
     'gh release create --title Version 1 --notes  v1.0.0')"
 }
 
@@ -873,14 +994,13 @@ open URL"
   run hub --noop release create --notes-from-tag -o v1.0.0 dist/app.zip
   assert_success
   assert_output_equals "$MINE create --notes-from-tag v1.0.0 dist/app.zip
-$MINE view v1.0.0 --json url --jq .url
 open URL"
   run hub --noop release -R cli/cli create -m 'Version 1' v1.0.0
   assert_output_equals "gh release -R cli/cli create --title Version\\ 1 --notes '' v1.0.0"
   run hub --noop release edit -m 'Version 1' -m 'The notes.' -a app.tgz v1.0.0
   assert_success
-  assert_output_equals "$MINE edit --title Version\\ 1 --notes The\\ notes. v1.0.0
-$MINE upload v1.0.0 app.tgz --clobber"
+  assert_output_equals "$MINE upload v1.0.0 app.tgz --clobber
+$MINE edit --title Version\\ 1 --notes The\\ notes. v1.0.0"
   assert_gh_not_called
   assert_equals "$(opened)" ''
   assert_equals "$(copied)" ''
@@ -958,8 +1078,8 @@ More. v1.0.0"
   assert_success
   assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
 $MINE edit --draft=false v1.0.0
-$MINE edit --prerelease v1.0.0
-$MINE upload v1.0.0 app.tgz --clobber"
+$MINE upload v1.0.0 app.tgz --clobber
+$MINE edit --prerelease v1.0.0"
 }
 
 @test "hub release edit -a alone uploads the files, replacing those of the same name" {
@@ -973,24 +1093,29 @@ $MINE upload v1.0.0 app.tgz --clobber"
   assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz my app.tgz#Linux build --clobber"
 }
 
-@test "hub release edit changes the release first, then uploads, and stops when gh fails" {
+@test "hub release edit uploads the files first, then edits, and stops when gh fails" {
   project
   stub_gh 'release edit *' "$URL"
   stub_gh 'release upload *' ''
+  # A release that the edit publishes may take no more files: they go first.
   run hub release edit -m 'Version 1' -a app.tgz --draft=false v1.0.0
   assert_success
   assert_output_equals "$URL"
-  assert_equals "$(gh_calls)" "$MINE edit --title Version 1 --draft=false v1.0.0
-$MINE upload v1.0.0 app.tgz --clobber"
+  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
+$MINE edit --title Version 1 --draft=false v1.0.0"
   : >"$HUB_TEST_GH_LOG"
-  stub_gh 'release edit *' 'release not found' 3
+  stub_gh 'release upload *' 'release not found' 3
   run hub release edit -m 'Version 1' -a app.tgz v1.0.0
   assert_status 3
   assert_output_equals 'release not found'
-  assert_equals "$(gh_calls)" "$MINE edit --title Version 1 v1.0.0"
+  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber"
   stub_gh 'release upload *' '' 5
   run hub release edit -a app.tgz v1.0.0
   assert_status 5
+  stub_gh 'release upload *' ''
+  stub_gh 'release edit *' '' 4
+  run hub release edit -d -a app.tgz v1.0.0
+  assert_status 4
 }
 
 @test "hub release edit stops at a file it cannot read, before gh changes anything" {
@@ -1052,18 +1177,16 @@ $MINE upload v1.0.0 app.tgz --clobber"
   assert_gh_not_called
 }
 
-@test "hub release edit leaves -o and -c to gh, which has neither" {
+@test "hub release edit refuses -o and -c, which neither the original hub nor gh has there" {
   project
-  stub_gh 'release edit *' '' 1
   local option
   for option in -o --browse -c --copy; do
-    : >"$HUB_TEST_GH_LOG"
-    PATH=$(failing_gh "unknown flag: $option"):$PATH run hub release edit "$option" -d v1.0.0 \
-      -a app.tgz
+    run hub release edit "$option" -d v1.0.0 -a app.tgz
     assert_status 1
-    assert_output_equals "unknown flag: $option"
-    assert_equals "$(gh_calls)" "$MINE edit $option --draft v1.0.0"
+    assert_output_equals "hub release: $option is not supported with edit\
+ (gh release edit prints the release's URL)"
   done
+  assert_gh_not_called
   assert_equals "$(opened)" ''
   assert_equals "$(copied)" ''
 }
@@ -1072,27 +1195,27 @@ $MINE upload v1.0.0 app.tgz --clobber"
   project
   stub_gh 'release *' ''
   run hub release edit --discussion-category General v1.0.0 -a app.tgz --latest --verify-tag \
-    -m 'Version 1' --title 'Other title' -n 'Other notes' --notes-file=notes.md
+    -m 'Version 1' -n 'Other notes'
   assert_success
   local expected="$MINE edit --title Version 1 --discussion-category General v1.0.0 --latest"
-  expected+=' --verify-tag --title Other title -n Other notes --notes-file=notes.md'
-  assert_equals "$(gh_calls)" "$expected
-$MINE upload v1.0.0 app.tgz --clobber"
+  expected+=' --verify-tag -n Other notes'
+  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
+$expected"
   : >"$HUB_TEST_GH_LOG"
   run hub release edit v1.0.0 --latest=false
   assert_success
   assert_equals "$(gh_calls)" "$MINE edit v1.0.0 --latest=false"
 }
 
-@test "hub release edit uploads to the tag that gh's --tag moved the release to" {
+@test "hub release edit uploads to the tag as it is, before gh's --tag moves the release" {
   project
   stub_gh 'release *' ''
   run hub release edit --tag v1.0.1 -a app.tgz v1.0.0
   assert_success
   run hub release edit v1.0.0 --tag=v1.0.2 -a app.tgz
   assert_success
-  assert_equals "$(gh_calls)" "$MINE edit --tag v1.0.1 v1.0.0
-$MINE upload v1.0.1 app.tgz --clobber
-$MINE edit v1.0.0 --tag=v1.0.2
-$MINE upload v1.0.2 app.tgz --clobber"
+  assert_equals "$(gh_calls)" "$MINE upload v1.0.0 app.tgz --clobber
+$MINE edit --tag v1.0.1 v1.0.0
+$MINE upload v1.0.0 app.tgz --clobber
+$MINE edit v1.0.0 --tag v1.0.2"
 }
