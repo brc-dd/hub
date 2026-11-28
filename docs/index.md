@@ -51,9 +51,6 @@ brew tap brc-dd/hub https://github.com/brc-dd/hub
 brew install brc-dd/hub/hub
 ```
 
-These pages describe the next release. Until it is out, Homebrew installs
-0.3.0, which lacks the man pages and the newest commands.
-
 hub needs bash 5, git 2.30 and the [GitHub CLI](https://cli.github.com) 2.55,
 or newer versions, on macOS or Linux.
 [Getting started](/guide/getting-started) has the details, the alias for each

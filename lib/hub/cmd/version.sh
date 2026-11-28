@@ -17,7 +17,7 @@
 #
 # EXAMPLES
 #         $ hub version
-#         hub 0.3.0 (brc-dd/hub)
+#         hub 0.4.0 (brc-dd/hub)
 #         git version 2.54.0
 #         gh version 2.103.3 (2026-10-26)
 #
