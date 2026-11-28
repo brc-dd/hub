@@ -3,8 +3,8 @@ class Hub < Formula
 
   desc "Git wrapper that adds GitHub commands, built on the gh CLI"
   homepage "https://github.com/#{REPO}"
-  url "https://github.com/#{REPO}/archive/refs/tags/v0.3.0.tar.gz"
-  sha256 "bf64a2d0304f0094c5a3d773eceabdb3e79d4d651dfb8b270fe9a60a653e1284"
+  url "https://github.com/#{REPO}/archive/refs/tags/v0.4.0.tar.gz"
+  sha256 "28412a129e4b6355996ca8c133c8c3755bc05d2b718b2d01bc73474539dcbb08"
   license "MIT"
   head "https://github.com/#{REPO}.git", branch: "main"
 
