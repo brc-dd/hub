@@ -168,7 +168,9 @@
 #                                       refused with -m or -F, and without
 #                                       them gh asks its questions
 #         release create -a FILE        attached the files after publishing;
-#                                       gh attaches them before it publishes
+#                                       gh attaches them first, and when one
+#                                       fails it removes the release again
+#                                       (a draft made with -d stays)
 #         release edit TAG              opened the editor without -m or -F;
 #                                       give the title and notes with them
 #         release edit -a FILE          attached the files after the other

@@ -386,6 +386,12 @@ stub_milestones() {
   assert_success
   expected='<issue><create><--title><Crash><-T><Bug report><--type><Bug><--parent><12>'
   assert_equals "$(recorded create)" "$expected<--body-file><-><--><extra><-m>"
+  # A value of gh's own option is a value: attached, or looking like options of hub's.
+  run hub issue create -t Crash -bBody -pRoadmap --attach -oc --parent=-m
+  assert_success
+  assert_equals "$(recorded create)" \
+    '<issue><create><-t><Crash><-b><Body><-p><Roadmap><--attach><-oc><--parent><-m>'
+  assert_equals "$(opened)$(copied)" ''
   # gh's long names for hub's -a and -l, a cluster with gh's -w, and a word gh will refuse.
   run hub issue create --assignee -c --label -o -wt Crash stray
   assert_success
