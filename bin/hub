@@ -47,6 +47,9 @@
 #
 #         api, gist, issue, pr, release
 #
+#     Of these, `issue create`, `issue update`, `release create` and `release
+#     edit` take the options of the original hub.
+#
 #     Each has a manual: `hub help hub-COMMAND`, or `man hub-COMMAND`.
 #
 # OPTIONS

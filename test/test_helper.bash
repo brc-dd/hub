@@ -218,6 +218,15 @@ assert_gh_not_called() {
   }
 }
 
+# in_terminal CMD... : run CMD with its standard input and output on a terminal.
+in_terminal() {
+  if script --version >/dev/null 2>&1; then
+    script -qec "$(printf '%q ' "$@")" /dev/null
+  else
+    script -q /dev/null "$@"
+  fi
+}
+
 # two_hosts : gh is logged in to github.com and ghe.example.com; github.com stays the default.
 two_hosts() {
   mkdir -p "$GH_CONFIG_DIR"

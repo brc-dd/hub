@@ -265,8 +265,13 @@ feature() {
   serve_github rails/rails
   clone_served rails/rails
   assert_examples gist
+  stub_gh 'api --hostname github.com --paginate repos/rails/rails/milestones*' \
+    '3 Backlog\n7 Next release'
   assert_examples issue
   assert_examples pr
+  # The files that release's examples attach, and the one with a message.
+  : >rails.tgz && : >rails.zip
+  printf 'Rails 8.1.1 RC1\n\nThe notes.\n' >notes.md
   assert_examples release
   assert_examples help
 }

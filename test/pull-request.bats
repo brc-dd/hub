@@ -49,15 +49,6 @@ create_arg() {
   return 1
 }
 
-# in_terminal CMD... : run CMD with its standard input and output on a terminal.
-in_terminal() {
-  if script --version >/dev/null 2>&1; then
-    script -qec "$(printf '%q ' "$@")" /dev/null
-  else
-    script -q /dev/null "$@"
-  fi
-}
-
 DOTFILES='pr create --repo github.com/mislav/dotfiles'
 OCTOCAT='pr create --repo github.com/octocat/dotfiles'
 USAGE='usage: hub pull-request [-fpdoc] [-b BASE] [-h HEAD] [(-m MESSAGE)... | -F FILE]'
