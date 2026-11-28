@@ -67,6 +67,7 @@
 #     hub leaves these alone:
 #
 #         a branch with no upstream branch and no branch of its name on REMOTE
+#         a branch that pulls from a URL, or from a ref that git does not track
 #         a symbolic ref
 #         a branch checked out in another work tree (with a message)
 #
@@ -184,6 +185,9 @@ hub_cmd_sync() {
     if [[ -z $tracked ]]; then
       # Without an upstream branch, the remote's branch of the same name stands in for it, as
       # in the original hub: a branch that is behind it moves, any other keeps its commits.
+      # A branch that pulls from a URL, or from a ref outside the remote's refspec, as after gh
+      # pr checkout of a fork's pull request, has an upstream that git cannot name: it stays.
+      ! git config --get "branch.$name.merge" >/dev/null || continue
       there=$(git rev-parse --verify --quiet "refs/remotes/$remote/$name") || continue
       if ! git merge-base --is-ancestor "$oid" "$there"; then
         hub::warn "$name seems to contain unpushed commits"

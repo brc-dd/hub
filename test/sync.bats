@@ -700,6 +700,64 @@ $(git rev-parse --absolute-git-dir) refs/remotes/origin/feature:refs/heads/featu
   assert_equals "$(tip feature)" "$was"
 }
 
+# fork_pull_branch : a clone of octocat/dotfiles with the local branch fix as gh pr checkout
+# leaves it for a pull request from alice's fork: it pulls from the fork's URL. The project has
+# a branch of the same name, one commit ahead. Sets alice, the pull request's head.
+fork_pull_branch() {
+  serve_github octocat/dotfiles alice/dotfiles
+  clone_served octocat/dotfiles
+  alice=$(server_commit alice/dotfiles fix 'alice: fix the bug')
+  git -C "$(server_dir octocat/dotfiles)" fetch -q "$(server_dir alice/dotfiles)" fix:fix
+  server_commit octocat/dotfiles fix 'maintainer: more on fix' >/dev/null
+  git fetch -q https://github.com/alice/dotfiles.git fix:fix
+  git config branch.fix.remote https://github.com/alice/dotfiles.git
+  git config branch.fix.merge refs/heads/fix
+  git config branch.fix.pushRemote https://github.com/alice/dotfiles.git
+}
+
+@test "hub sync leaves a branch alone that pulls from a URL, as gh pr checkout sets it up" {
+  fork_pull_branch
+  # The project's branch of that name is ahead: it is no stand-in for the fork's branch.
+  run hub sync
+  assert_success
+  assert_output_equals ''
+  assert_equals "$(tip fix)" "$alice"
+  # Next to an unrelated branch of that name, the pull request's branch is not unpushed.
+  git -C "$(server_dir octocat/dotfiles)" update-ref -d refs/heads/fix
+  server_commit octocat/dotfiles fix 'an unrelated branch of that name' >/dev/null
+  run hub sync
+  assert_success
+  assert_output_equals ''
+  assert_equals "$(tip fix)" "$alice"
+}
+
+@test "hub sync leaves a branch alone that pulls from a ref outside the remote's refspec" {
+  serve_github mislav/dotfiles
+  clone_served mislav/dotfiles
+  pushed_branch feature
+  git config branch.feature.merge refs/pull/7/head
+  was=$(tip feature)
+  server_commit mislav/dotfiles feature 'new on feature' >/dev/null
+  run hub sync
+  assert_success
+  assert_output_equals ''
+  assert_equals "$(tip feature)" "$was"
+}
+
+@test "hub sync exits 1 when a branch without an upstream is checked out in another work tree" {
+  serve_github mislav/dotfiles
+  clone_served mislav/dotfiles
+  pushed_branch feature
+  git branch -q --unset-upstream feature
+  server_commit mislav/dotfiles feature 'new on feature' >/dev/null
+  git worktree add -q ../elsewhere feature
+  was=$(tip feature)
+  run hub sync
+  assert_status 1
+  assert_output_contains 'feature is checked out in another work tree; leaving it alone'
+  assert_equals "$(tip feature)" "$was"
+}
+
 @test "hub sync updates the default branch from the remote even without an upstream" {
   serve_github mislav/dotfiles
   clone_served mislav/dotfiles
