@@ -644,14 +644,22 @@ _hub_core_unread() {
   hub::exec_git "$HUB_COMMAND" "$@"
 }
 
-# hub::gh_project [api] ARGS... : name the project to gh, in GH_REPO, for a gh command that works
-# on a repository. Left alone, gh takes its own default (gh repo set-default) and, without one,
+# hub::gh_project ARGS... : name the project to gh, in GH_REPO, for a gh command that works on
+# a repository. Left alone, gh takes its own default (gh repo set-default) and, without one,
 # stops on a terminal in a clone that has a fork. What the caller chose stays: a GH_REPO, or
-# a -R in ARGS. Without a project gh is on its own. For api, gh also gets the project's host
-# in GH_HOST when that is not its default: gh api does not take the host from the repository.
-hub::gh_project() {
-  local api=0 arg project host owner repo hostname=0
-  if [[ ${1-} == api ]]; then api=1 && shift; fi
+# a -R in ARGS. Without a project gh is on its own.
+hub::gh_project() { _hub_core_gh_project 0 "$@"; }
+
+# hub::gh_api_project ARGS... : the same for gh api, which has no -R. gh also gets the
+# project's host in GH_HOST when that is not its default: gh api does not take the host from
+# the repository. A line with the placeholder {branch} (or :branch) gets no GH_REPO: gh fills
+# that one from the current branch only while GH_REPO is not set, and stops otherwise. It then
+# finds the repository itself, from its own default or the remotes upstream, github and origin.
+hub::gh_api_project() { _hub_core_gh_project 1 "$@"; }
+
+_hub_core_gh_project() {
+  local api=$1 arg project host owner repo hostname=0 named=1
+  shift
   for arg; do
     case $arg in
       --) break ;;
@@ -659,9 +667,12 @@ hub::gh_project() {
       --hostname | --hostname=*) hostname=1 ;;
     esac
   done
+  if ((api)); then
+    for arg; do [[ $arg != *'{branch}'* && $arg != *:branch* ]] || named=0; done
+  fi
   project=$(hub::project 2>/dev/null) || return 0
   read -r host owner repo <<<"$project"
-  if [[ -z ${GH_REPO-} ]]; then
+  if ((named)) && [[ -z ${GH_REPO-} ]]; then
     export GH_REPO=$host/$owner/$repo
     HUB_GH_ENV+=("GH_REPO=$GH_REPO")
   fi

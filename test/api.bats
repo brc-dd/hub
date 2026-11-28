@@ -35,6 +35,11 @@ load test_helper
   assert_output_equals 'GH_REPO=github.com/github/hub gh api -R user'
   GH_REPO=cli/cli run hub --noop api user
   assert_output_equals 'gh api user'
+  # gh fills {branch} only while GH_REPO is not set: such a line gets none.
+  run hub --noop api 'repos/{owner}/{repo}/branches/{branch}'
+  assert_output_equals 'gh api repos/\{owner\}/\{repo\}/branches/\{branch\}'
+  run hub --noop api -X GET repos/:owner/:repo/commits -F 'sha={branch}'
+  assert_output_equals 'gh api -X GET repos/:owner/:repo/commits -F sha=\{branch\}'
 }
 
 @test "hub api sends the request to the project's host when that is not gh's default" {

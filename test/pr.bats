@@ -151,6 +151,14 @@ gh pr view -Rcli/cli 12'
   assert_equals "$(gh_calls)" 'gh pr view'
 }
 
+@test "hub pr names a project on another host with its host, and sets no GH_HOST" {
+  two_hosts
+  make_repo app origin=https://ghe.example.com/team/app.git
+  run hub --noop pr list
+  assert_success
+  assert_output_equals 'GH_REPO=ghe.example.com/team/app gh pr list'
+}
+
 @test "hub --noop pr prints the gh command without running it" {
   run hub --noop pr -R cli/cli show 12
   assert_success
