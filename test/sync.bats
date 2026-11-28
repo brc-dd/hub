@@ -637,23 +637,67 @@ $(git rev-parse --absolute-git-dir) refs/remotes/origin/feature:refs/heads/featu
   assert_equals "$(git symbolic-ref --quiet HEAD)" ''
 }
 
-@test "hub sync skips symbolic refs and branches without an upstream" {
+@test "hub sync skips symbolic refs" {
   serve_github mislav/dotfiles
   clone_served mislav/dotfiles
-  pushed_branch feature
-  git branch -q --unset-upstream feature
   git symbolic-ref refs/heads/alias refs/heads/main
   git config branch.alias.remote origin
   git config branch.alias.merge refs/heads/main
-  was_feature=$(tip feature) was_main=$(tip main)
-  server_commit mislav/dotfiles feature 'new on feature' >/dev/null
+  was_main=$(tip main)
   main=$(server_commit mislav/dotfiles main 'new on main')
   run hub sync
   assert_success
   assert_output_equals "Updated branch main (was $(short "$was_main"))."
-  assert_equals "$(tip feature)" "$was_feature"
   assert_equals "$(git symbolic-ref refs/heads/alias)" refs/heads/main
   assert_equals "$(tip main)" "$main"
+}
+
+@test "hub sync moves a branch without an upstream that is behind the remote's branch of its name" {
+  serve_github mislav/dotfiles
+  clone_served mislav/dotfiles
+  pushed_branch feature
+  git branch -q --unset-upstream feature
+  was=$(tip feature)
+  there=$(server_commit mislav/dotfiles feature 'new on feature')
+  run hub sync
+  assert_success
+  assert_output_equals "Updated branch feature (was $(short "$was"))."
+  assert_equals "$(tip feature)" "$there"
+  # hub sets no upstream for it.
+  run git config branch.feature.remote
+  assert_failure
+  run hub sync
+  assert_success
+  assert_output_equals ''
+  # The current branch moves with its work tree.
+  git switch -q feature
+  was=$(tip feature)
+  there=$(server_commit mislav/dotfiles feature 'more on feature' notes.txt 'a note')
+  run hub sync
+  assert_success
+  assert_output_equals "Updated branch feature (was $(short "$was"))."
+  assert_equals "$(tip feature)" "$there"
+  assert_equals "$(<notes.txt)" 'a note'
+}
+
+@test "hub sync keeps a branch without an upstream that has commits of its own" {
+  serve_github mislav/dotfiles
+  clone_served mislav/dotfiles
+  pushed_branch feature
+  git branch -q --unset-upstream feature
+  git branch -q local-only refs/heads/main && commit_on local-only 'never pushed'
+  commit_on feature 'local work'
+  was=$(tip feature)
+  run hub sync
+  assert_success
+  assert_output_equals "$warning feature seems to contain unpushed commits"
+  assert_equals "$(tip feature)" "$was"
+  # Diverged is no different.
+  server_commit mislav/dotfiles feature 'new on feature' >/dev/null
+  run hub sync
+  assert_success
+  assert_output_equals "$warning feature seems to contain unpushed commits"
+  assert_equals "$(tip feature)" "$was"
 }
 
 @test "hub sync updates the default branch from the remote even without an upstream" {

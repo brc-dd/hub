@@ -23,6 +23,11 @@
 #     even when it tracks another remote. That is the case in a clone of your
 #     fork.
 #
+#     For a branch without an upstream branch, REMOTE's branch of the same
+#     name stands in, as in the original hub. hub fast-forwards the branch
+#     when it is behind, and warns when it has commits of its own. It does
+#     not set an upstream branch.
+#
 #     A branch counts as merged in two cases: the default branch of REMOTE
 #     contains it, or GitHub merged a pull request from it whose last commit
 #     is the one the branch points to. The second case covers pull requests
@@ -61,7 +66,8 @@
 #
 #     hub leaves these alone:
 #
-#         a branch without an upstream branch, unless it is the default branch
+# #         a branch without an upstream branch and without a branch of its
+#         name on REMOTE, unless it is the default branch
 #         a symbolic ref
 #         a branch checked out in another work tree (with a message)
 #
@@ -176,7 +182,18 @@ hub_cmd_sync() {
       fi
       continue
     fi
-    [[ -n $tracked ]] || continue
+    if [[ -z $tracked ]]; then
+      # Without an upstream branch, the remote's branch of the same name stands in for it, as
+      # in the original hub: a branch that is behind it moves, any other keeps its commits.
+      there=$(git rev-parse --verify --quiet "refs/remotes/$remote/$name") || continue
+      if ! git merge-base --is-ancestor "$oid" "$there"; then
+        hub::warn "$name seems to contain unpushed commits"
+      elif [[ $there != "$oid" ]]; then
+        _hub_sync_update "$name" "$oid" "refs/remotes/$remote/$name" "$current" "$worktrees" \
+          "$gitdir" || failed=1
+      fi
+      continue
+    fi
     if [[ $tracked == . ]]; then
       track=$(git for-each-ref --format='%(upstream:track,nobracket)' "refs/heads/$name")
     fi
