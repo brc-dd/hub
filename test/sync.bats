@@ -744,6 +744,20 @@ fork_pull_branch() {
   assert_equals "$(tip feature)" "$was"
 }
 
+@test "hub sync still moves a branch that has branch.NAME.merge alone, which is no upstream" {
+  serve_github mislav/dotfiles
+  clone_served mislav/dotfiles
+  pushed_branch topic
+  git branch -q --unset-upstream topic
+  git config branch.topic.merge refs/heads/topic
+  run git rev-parse --abbrev-ref 'topic@{upstream}'
+  assert_failure
+  there=$(server_commit mislav/dotfiles topic 'new on topic')
+  run hub sync
+  assert_success
+  assert_equals "$(tip topic)" "$there"
+}
+
 @test "hub sync exits 1 when a branch without an upstream is checked out in another work tree" {
   serve_github mislav/dotfiles
   clone_served mislav/dotfiles

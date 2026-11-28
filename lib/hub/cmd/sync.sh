@@ -187,7 +187,11 @@ hub_cmd_sync() {
       # in the original hub: a branch that is behind it moves, any other keeps its commits.
       # A branch that pulls from a URL, or from a ref outside the remote's refspec, as after gh
       # pr checkout of a fork's pull request, has an upstream that git cannot name: it stays.
-      ! git config --get "branch.$name.merge" >/dev/null || continue
+      # Both halves make an upstream: with branch.NAME.merge alone git has none configured.
+      if [[ -n $(git config --get "branch.$name.remote") ]] \
+        && [[ -n $(git config --get "branch.$name.merge") ]]; then
+        continue
+      fi
       there=$(git rev-parse --verify --quiet "refs/remotes/$remote/$name") || continue
       if ! git merge-base --is-ancestor "$oid" "$there"; then
         hub::warn "$name seems to contain unpushed commits"
